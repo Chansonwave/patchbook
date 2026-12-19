@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.7.0';
+  const APP_VERSION = '1.7.1';
   const DB_NAME = 'patchbook';
   const DB_VER = 3;
   const STORE = 'sounds';
@@ -935,7 +935,7 @@
 
       '<div class="field" style="margin-bottom:16px">' +
         '<span class="lbl">Notiz</span>' +
-        '<textarea id="dNotes" rows="3" maxlength="500" placeholder="Bank, Effekt, Einsatz …">' + esc(s.notes) + '</textarea>' +
+        '<textarea id="dNotes" rows="3" maxlength="500" placeholder="' + esc(t('ph.notes')) + '">' + esc(s.notes) + '</textarea>' +
       '</div>' +
 
       (s.audio ? '<div class="detail-actions"><a class="detail-link" id="dOpen" href="' + esc(playableUrl(s.audio)) + '" target="_blank" rel="noopener">' + openLabel(s.audio) + ' ↗</a></div>' : '') +

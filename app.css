@@ -1094,3 +1094,9 @@ body{
 
 /* Recorder nicht von der Speicher-Leiste verdecken */
 #viewAdd form{padding-bottom:calc(var(--tab-h) + 76px + env(safe-area-inset-bottom,0px))}
+
+/* Aufnahme-Player im dunklen Look */
+.rec-play audio{
+  filter:invert(1) hue-rotate(180deg) brightness(1.05) contrast(.95);
+  border-radius:10px;
+}
