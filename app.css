@@ -850,3 +850,21 @@ body::before{
   padding:12px 13px;border-radius:11px;
   background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);
 }
+
+/* ---------------- Watermark ---------------- */
+.wm{
+  margin:26px 0 6px;text-align:center;
+}
+.wm a{
+  display:inline-block;padding:10px 14px;
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.26em;
+  text-transform:uppercase;text-decoration:none;
+  color:#4e4e5b;transition:color .2s;
+}
+.wm a:active{color:var(--accent)}
+.wm-name{
+  color:#6d6d7a;letter-spacing:.26em;
+  border-bottom:1px solid rgba(255,139,61,.28);
+  padding-bottom:1px;transition:color .2s;
+}
+.wm a:hover .wm-name,.wm a:active .wm-name{color:var(--accent);border-bottom-color:var(--accent)}
