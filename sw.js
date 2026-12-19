@@ -2,7 +2,7 @@
    Strategie: NETWORK FIRST für alles Eigene — damit Code-Updates sofort
    ankommen. Der Cache ist nur die Offline-Reserve, nie die Bremse.
    Nutzerdaten (IndexedDB) werden vom SW niemals angefasst. */
-const CACHE = 'patchbook-v1.3.1';
+const CACHE = 'patchbook-v1.3.2';
 const ASSETS = [
   './',
   './index.html',
@@ -11,7 +11,8 @@ const ASSETS = [
   './manifest.webmanifest',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icons/icon-512.png',
+  './icons/mark-96.png'
 ];
 
 self.addEventListener('install', (e) => {
