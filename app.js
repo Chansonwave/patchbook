@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.5.1';
+  const APP_VERSION = '1.5.2';
   const DB_NAME = 'patchbook';
   const DB_VER = 3;
   const STORE = 'sounds';
@@ -89,7 +89,7 @@
       'help.p2': 'Du holst deine Sounds so herüber: in der Ansicht, wo sie liegen, ⋯ → Backup in Zwischenablage. Danach hier: ⋯ → Aus Zwischenablage importieren.',
       'help.copyOut': 'Backup kopieren', 'help.clipIn': 'Aus Zwischenablage holen',
       'help.note': 'Tipp: Am einfachsten dauerhaft nur in einer der beiden Ansichten arbeiten.',
-      'menu.tut': "So geht's auf den Home-Screen", 'menu.tutSub': 'Tutorial mit echten Screenshots',
+      'menu.tut': 'Tutorial', 'menu.tutSub': '',
       'tut.prev': 'Zurück', 'tut.next': 'Weiter', 'tut.skip': 'Überspringen', 'tut.start': "Los geht's",
       'tut.1t': '1 · In Safari öffnen',
       'tut.1b': 'Ruf patchbook.surge.sh in Safari auf — nicht in Chrome. Nur Safari kann Websites zum Home-Bildschirm hinzufügen.',
@@ -150,7 +150,7 @@
       'help.p2': 'To bring your sounds over: in the view that has them, ⋯ → Backup to clipboard. Then here: ⋯ → Import from clipboard.',
       'help.copyOut': 'Copy backup', 'help.clipIn': 'Import from clipboard',
       'help.note': 'Tip: the simplest is to keep working in just one of the two views.',
-      'menu.tut': 'How to add it to your home screen', 'menu.tutSub': 'Tutorial with real screenshots',
+      'menu.tut': 'Tutorial', 'menu.tutSub': '',
       'tut.prev': 'Back', 'tut.next': 'Next', 'tut.skip': 'Skip', 'tut.start': "Let's go",
       'tut.1t': '1 · Open in Safari',
       'tut.1b': 'Open patchbook.surge.sh in Safari — not Chrome. Only Safari can add websites to the home screen.',
