@@ -2,3 +2,5 @@
 _t/
 .surge/
 CNAME
+walkthrough/*.mp4
+walkthrough/*.png
