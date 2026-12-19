@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.5.2';
+  const APP_VERSION = '1.5.3';
   const DB_NAME = 'patchbook';
   const DB_VER = 3;
   const STORE = 'sounds';

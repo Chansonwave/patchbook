@@ -1033,3 +1033,18 @@ body{
 .menu-feature .chev{font-size:22px;line-height:1;color:rgba(255,185,138,.75);font-weight:400}
 .menu-feature:active{background:linear-gradient(180deg, rgba(255,139,61,.30), rgba(255,139,61,.12))}
 .menu-sep{height:1px;background:rgba(255,255,255,.09);margin:14px 0 6px}
+
+/* Hilfe-Link: kleiner, ohne Unterstreichung, am unteren Rand */
+.empty-link{
+  display:block;
+  margin:auto auto 0;
+  padding:10px 6px;
+  font-size:10.5px;
+  letter-spacing:.03em;
+  color:#5f5f6b;
+  background:none;
+  border:0;
+  text-decoration:none;
+  box-shadow:none;
+}
+.empty-link:active{color:var(--accent)}
