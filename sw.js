@@ -1,7 +1,7 @@
 /* Patchbook Service Worker — cached nur die App-Hülle.
    Nutzerdaten liegen ausschließlich in IndexedDB und werden vom SW
    niemals angefasst. Bei Code-Updates einfach CACHE-Namen erhöhen. */
-const CACHE = 'patchbook-v1.1.0';
+const CACHE = 'patchbook-v1.2.0';
 const ASSETS = [
   './',
   './index.html',

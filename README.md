@@ -40,11 +40,16 @@ cd patchbook && python3 -m http.server 8765
   **+ Collection** oder **⋯ → Collections verwalten** legst du neue an,
   benennst sie im Feld direkt um und löschst sie wieder. Beim Löschen bleiben
   die Sounds erhalten und rutschen nach *Ohne Collection*.
-- **Sound hinzufügen** — Foto wählen (Kamera oder Mediathek). Die Texterkennung
-  liest die **größte freistehende Zahl** im Bild als Preset-Nummer und den
-  Synth-Namen aus dem Text (jederzeit korrigierbar). Zahlen, die an einem
-  Modellnamen kleben (PROPHET-6, JUNO-106), werden bewusst ignoriert.
-  Danach Dropbox-Link und Collection wählen, speichern.
+- **Sound hinzufügen** — Foto wählen (Kamera oder Mediathek). Danach öffnet sich
+  der **Bildausschnitt**: ziehen zum Verschieben, zwei Finger zum Zoomen,
+  Seitenverhältnis 16:10 / 1:1 / 4:3 / Hoch 2:3, Zoomregler für feine Korrektur,
+  „Zurücksetzen“ setzt zurück. Erst der Ausschnitt wird gespeichert und
+  ausgewertet. Die Texterkennung liest die **größte freistehende Zahl** im Bild
+  als Preset-Nummer und den Synth-Namen aus dem Text (jederzeit korrigierbar).
+  Zahlen, die an einem Modellnamen kleben (PROPHET-6, JUNO-106), werden bewusst
+  ignoriert. Danach Dropbox-Link und Collection wählen, speichern.
+- **Ausschnitt ändern** — in der Detailansicht unten rechts im Foto
+  (✂ Ausschnitt), ohne das Bild neu hochzuladen. Foto antippen ersetzt es.
 - **Eintrag antippen** — Detailansicht. Alles direkt editierbar, wird automatisch
   gespeichert. Foto antippen = Foto austauschen. „Nach oben / unten“ sortiert
   manuell, „Sound löschen“ entfernt den Eintrag.

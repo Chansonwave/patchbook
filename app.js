@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.1.0';
+  const APP_VERSION = '1.2.0';
   const DB_NAME = 'patchbook';
   const DB_VER = 2;
   const STORE = 'sounds';
@@ -577,23 +577,18 @@
     $('#addSub').textContent = 'Foto, Preset-Nummer und Dropbox-Link.';
   }
 
-  async function handlePhoto(file) {
+  function handlePhoto(file) {
     if (!file) return;
-    try {
-      const dataUrl = await fileToDataURL(file);
-      state.draft.image = dataUrl;
+    const url = URL.createObjectURL(file);
+    cropOpen(url, (out) => {
+      state.draft.image = out.store;
       const p = $('#photoPreview');
-      p.src = dataUrl; p.hidden = false;
+      p.src = out.store; p.hidden = false;
       $('#photoEmpty').hidden = true;
       $('#photoBadge').hidden = false;
       $('#photoDrop').classList.add('has-img');
-      if (localStorage.getItem(LS.ocr) !== 'off') {
-        // für die Texterkennung ein schärferes Bild als das gespeicherte Thumbnail
-        fileToDataURL(file, 2400, 0.93, true).then((hi) => autoOcr(hi)).catch(() => autoOcr(dataUrl));
-      }
-    } catch (e) {
-      toast('Bild konnte nicht geladen werden');
-    }
+      if (localStorage.getItem(LS.ocr) !== 'off') autoOcr(out.ocr);
+    });
   }
 
   async function autoOcr(dataUrl) {
@@ -707,7 +702,10 @@
         '<span class="sheet-title">Preset</span>' +
         '<button class="sheet-done" id="dCloseTop">Fertig</button>' +
       '</div>' +
-      '<div class="detail-hero" id="dHero">' + hero + '</div>' +
+      '<div class="detail-hero" id="dHero">' +
+        '<div class="hero-inner" id="dHeroPic">' + hero + '</div>' +
+        (s.image ? '<button class="hero-crop" id="dCrop">✂ Ausschnitt</button>' : '') +
+      '</div>' +
       '<div class="field" style="margin-bottom:12px">' +
         '<span class="lbl">Name</span>' +
         '<input id="dName" type="text" maxlength="80" value="' + esc(s.name) + '">' +
@@ -824,18 +822,32 @@
     });
 
     $('#dHero').addEventListener('click', () => $('#dPhoto').click());
-    $('#dPhoto').addEventListener('change', async (e) => {
+
+    const saveNewImage = async (dataUrl) => {
+      const c2 = get();
+      if (!c2) return;
+      c2.image = dataUrl;
+      c2.updatedAt = now();
+      await dbPut(c2);
+      const pic = $('#dHeroPic');
+      if (pic) pic.innerHTML = '<img src="' + dataUrl + '" alt="">';
+      render();
+      toast('Foto aktualisiert');
+    };
+
+    const dcrop = $('#dCrop');
+    if (dcrop) dcrop.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const c2 = get();
+      if (!c2 || !c2.image) return;
+      cropOpen(c2.image, (out) => { saveNewImage(out.store); });
+    });
+
+    $('#dPhoto').addEventListener('change', (e) => {
       const f = e.target.files && e.target.files[0];
       e.target.value = '';
       if (!f) return;
-      const cur = get();
-      if (!cur) return;
-      cur.image = await fileToDataURL(f);
-      cur.updatedAt = now();
-      await dbPut(cur);
-      $('#dHero').innerHTML = '<img src="' + cur.image + '" alt="">';
-      render();
-      toast('Foto aktualisiert');
+      cropOpen(URL.createObjectURL(f), (out) => { saveNewImage(out.store); });
     });
 
     $('#dClose').addEventListener('click', () => { closeSheet(); render(); });
@@ -885,6 +897,7 @@
     $('#scrim').hidden = true;
     $('#menuSheet').hidden = true;
     $('#colSheet').hidden = true;
+    $('#cropSheet').hidden = true;
     document.body.style.overflow = '';
     state.openId = null;
   }
@@ -935,6 +948,204 @@
   $('#search').addEventListener('input', (e) => { state.query = e.target.value; render(); });
 
   $$('.tab').forEach((b) => b.addEventListener('click', () => setTab(b.getAttribute('data-tab'))));
+
+  /* ============================================================
+     11c. BILD-ZUSCHNITT
+     ============================================================ */
+  const crop = {
+    img: new Image(), iw: 0, ih: 0, fw: 0, fh: 0,
+    base: 1,    s: 1, tx: 0, ty: 0, aspect: 1.6,
+    onDone: null, src: '', prevSheet: false
+  };
+
+  function cropOpen(src, onDone) {
+    crop.onDone = onDone;
+    crop.src = src;
+    crop.s = 1; crop.tx = 0; crop.ty = 0; crop.aspect = 1.6;
+    // Detail-Blatt darunter ausblenden, sonst stehen zwei Sheets übereinander
+    crop.prevSheet = !$('#sheet').hidden;
+    if (crop.prevSheet) $('#sheet').hidden = true;
+    const im = $('#cropImg');
+    const img = new Image();
+    img.onload = () => {
+      crop.img = img;
+      crop.iw = img.naturalWidth || img.width;
+      crop.ih = img.naturalHeight || img.height;
+      im.src = src;
+      $('#cropSheet').hidden = false;
+      $('#scrim').hidden = false;
+      document.body.style.overflow = 'hidden';
+      $('#cropZoom').value = 1;
+      $$('#cropAspects .cchip').forEach((c) => c.classList.toggle('is-on', Math.abs(parseFloat(c.getAttribute('data-aspect')) - 1.6) < 0.01));
+      requestAnimationFrame(() => { cropLayout(); });
+    };
+    img.onerror = () => { toast('Bild nicht lesbar'); cropRelease(); };
+    img.src = src;
+  }
+
+  function cropRelease() {
+    if (crop.src && crop.src.indexOf('blob:') === 0) { try { URL.revokeObjectURL(crop.src); } catch (e) {} }
+    crop.src = '';
+  }
+
+  function cropLayout() {
+    const f = $('#cropFrame');
+    crop.fw = f.clientWidth || 320;
+    crop.fh = Math.round(crop.fw / crop.aspect);
+    f.style.height = crop.fh + 'px';
+    crop.base = Math.max(crop.fw / crop.iw, crop.fh / crop.ih);
+    crop.s = 1; crop.tx = 0; crop.ty = 0;
+    $('#cropZoom').value = 1;
+    cropUpdate();
+  }
+
+  function cropUpdate() {
+    const im = $('#cropImg');
+    const dw = crop.iw * crop.base * crop.s;
+    const dh = crop.ih * crop.base * crop.s;
+    const maxX = Math.max(0, (dw - crop.fw) / 2);
+    const maxY = Math.max(0, (dh - crop.fh) / 2);
+    crop.tx = Math.min(maxX, Math.max(-maxX, crop.tx));
+    crop.ty = Math.min(maxY, Math.max(-maxY, crop.ty));
+    im.style.width = dw + 'px';
+    im.style.height = dh + 'px';
+    im.style.transform = 'translate(' + crop.tx.toFixed(2) + 'px,' + crop.ty.toFixed(2) + 'px) translate(-50%,-50%)';
+  }
+
+  function cropSetScale(v) {
+    crop.s = Math.min(6, Math.max(1, v));
+    $('#cropZoom').value = crop.s;
+    cropUpdate();
+  }
+
+  function cropRect() {
+    const k = crop.base * crop.s;
+    const dw = crop.iw * k, dh = crop.ih * k;
+    const left = (crop.fw - dw) / 2 + crop.tx;
+    const top = (crop.fh - dh) / 2 + crop.ty;
+    let sx = -left / k, sy = -top / k;
+    let sw = crop.fw / k, sh = crop.fh / k;
+    sx = Math.min(Math.max(0, sx), Math.max(0, crop.iw - sw));
+    sy = Math.min(Math.max(0, sy), Math.max(0, crop.ih - sh));
+    return { sx: sx, sy: sy, sw: Math.min(sw, crop.iw), sh: Math.min(sh, crop.ih) };
+  }
+
+  function cropRender(r, maxEdge, q) {
+    const scale = Math.min(1, maxEdge / Math.max(r.sw, r.sh));
+    const cw = Math.max(1, Math.round(r.sw * scale));
+    const ch = Math.max(1, Math.round(r.sh * scale));
+    const cv = document.createElement('canvas');
+    cv.width = cw; cv.height = ch;
+    const ctx = cv.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(crop.img, r.sx, r.sy, r.sw, r.sh, 0, 0, cw, ch);
+    return cv.toDataURL('image/jpeg', q);
+  }
+
+  function cropClose() {
+    $('#cropSheet').hidden = true;
+    cropRelease();
+    if (crop.prevSheet) { $('#sheet').hidden = false; crop.prevSheet = false; }
+    const anyOpen = !$('#sheet').hidden || !$('#menuSheet').hidden || !$('#colSheet').hidden;
+    if (!anyOpen) { $('#scrim').hidden = true; document.body.style.overflow = ''; }
+  }
+
+  /* Gesten: Touch-first (1 Finger ziehen, 2 Finger zoomen), Maus separat */
+  const cFrame = $('#cropFrame');
+  const g = { mode: null, x: 0, y: 0, tx: 0, ty: 0, d0: 1, s0: 1, mx: 0, my: 0 };
+
+  function frameCenter() {
+    const r = cFrame.getBoundingClientRect();
+    return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
+  }
+  function tdist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+  function tmid(t) { return { x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 }; }
+
+  cFrame.addEventListener('touchstart', (e) => {
+    if (e.touches.length >= 2) {
+      g.mode = 'pinch';
+      g.d0 = tdist(e.touches) || 1;
+      g.s0 = crop.s;
+      const m = tmid(e.touches), c = frameCenter();
+      g.mx = m.x - c.cx; g.my = m.y - c.cy;
+      g.tx = crop.tx; g.ty = crop.ty;
+    } else if (e.touches.length === 1) {
+      g.mode = 'drag';
+      g.x = e.touches[0].clientX; g.y = e.touches[0].clientY;
+      g.tx = crop.tx; g.ty = crop.ty;
+    }
+  }, { passive: true });
+
+  cFrame.addEventListener('touchmove', (e) => {
+    if (g.mode === 'pinch' && e.touches.length >= 2) {
+      e.preventDefault();
+      const k = (tdist(e.touches) || g.d0) / g.d0;
+      const ns = Math.min(6, Math.max(1, g.s0 * k));
+      const f = ns / g.s0;
+      crop.s = ns;
+      // um den Punkt zwischen den Fingern zoomen
+      crop.tx = g.mx - (g.mx - g.tx) * f;
+      crop.ty = g.my - (g.my - g.ty) * f;
+      const z = $('#cropZoom'); if (z) z.value = ns;
+      cropUpdate();
+    } else if (g.mode === 'drag' && e.touches.length === 1) {
+      e.preventDefault();
+      crop.tx = g.tx + (e.touches[0].clientX - g.x);
+      crop.ty = g.ty + (e.touches[0].clientY - g.y);
+      cropUpdate();
+    }
+  }, { passive: false });
+
+  cFrame.addEventListener('touchend', (e) => {
+    if (e.touches.length === 1) {
+      g.mode = 'drag';
+      g.x = e.touches[0].clientX; g.y = e.touches[0].clientY;
+      g.tx = crop.tx; g.ty = crop.ty;
+    } else if (!e.touches.length) {
+      g.mode = null;
+    }
+  }, { passive: true });
+  cFrame.addEventListener('touchcancel', () => { g.mode = null; }, { passive: true });
+
+  /* Maus (Desktop) */
+  let mDown = false, mx0 = 0, my0 = 0, mtx = 0, mty = 0;
+  cFrame.addEventListener('mousedown', (e) => {
+    mDown = true; mx0 = e.clientX; my0 = e.clientY; mtx = crop.tx; mty = crop.ty;
+    e.preventDefault();
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!mDown) return;
+    crop.tx = mtx + (e.clientX - mx0);
+    crop.ty = mty + (e.clientY - my0);
+    cropUpdate();
+  });
+  window.addEventListener('mouseup', () => { mDown = false; });
+  cFrame.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    cropSetScale(crop.s * (e.deltaY < 0 ? 1.08 : 0.92));
+  }, { passive: false });
+
+  $('#cropZoom').addEventListener('input', (e) => cropSetScale(parseFloat(e.target.value)));
+  $('#cropReset').addEventListener('click', () => { cropLayout(); });
+  $('#cropCancel').addEventListener('click', () => { cropClose(); crop.onDone = null; });
+  $('#cropAspects').addEventListener('click', (e) => {
+    const c = e.target.closest('[data-aspect]');
+    if (!c) return;
+    crop.aspect = parseFloat(c.getAttribute('data-aspect')) || 1.6;
+    $$('#cropAspects .cchip').forEach((x) => x.classList.toggle('is-on', x === c));
+    cropLayout();
+  });
+  $('#cropApply').addEventListener('click', () => {
+    const r = cropRect();
+    let out;
+    try {
+      out = { store: cropRender(r, 1400, 0.82), ocr: cropRender(r, 2000, 0.9) };
+    } catch (e) { toast('Zuschneiden fehlgeschlagen'); return; }
+    const cb = crop.onDone;
+    cropClose();
+    crop.onDone = null;
+    if (cb) cb(out);
+  });
 
   /* ============================================================
      12. MENÜ: Backup / Einstellungen

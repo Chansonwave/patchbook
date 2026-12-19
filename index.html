@@ -206,6 +206,30 @@
   <button class="btn btn-ghost menu-close" data-close-sheet>Schließen</button>
 </section>
 
+<!-- ================= CROP SHEET ================= -->
+<section class="sheet sheet-sm crop-sheet" id="cropSheet" hidden aria-modal="true" role="dialog">
+  <div class="sheet-topbar">
+    <span class="sheet-title">Bildausschnitt</span>
+    <button class="sheet-done" id="cropApply">Übernehmen</button>
+  </div>
+  <div class="crop-frame" id="cropFrame">
+    <img id="cropImg" alt="">
+    <div class="crop-grid" aria-hidden="true"></div>
+  </div>
+  <p class="crop-hint">Ziehen zum Verschieben · zwei Finger zum Zoomen</p>
+  <div class="crop-aspects" id="cropAspects">
+    <button class="cchip is-on" data-aspect="1.6">16:10</button>
+    <button class="cchip" data-aspect="1">1:1</button>
+    <button class="cchip" data-aspect="1.3333">4:3</button>
+    <button class="cchip" data-aspect="0.6667">Hoch 2:3</button>
+  </div>
+  <input type="range" id="cropZoom" class="crop-zoom" min="1" max="6" step="0.01" value="1" aria-label="Zoom">
+  <div class="crop-actions">
+    <button class="btn btn-ghost" id="cropReset">Zurücksetzen</button>
+    <button class="btn btn-ghost" id="cropCancel">Abbrechen</button>
+  </div>
+</section>
+
 <div class="toast" id="toast"></div>
 <audio id="audio" preload="none"></audio>
 

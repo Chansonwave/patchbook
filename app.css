@@ -394,6 +394,57 @@ body::before{
 }
 .select:focus{border-color:var(--accent-dim);background-color:var(--card-hi)}
 
+/* ---------------- Crop ---------------- */
+.crop-sheet{z-index:60}
+.crop-frame{
+  position:relative;overflow:hidden;width:100%;
+  background:#000;border:1px solid var(--line);border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  touch-action:none;cursor:grab;margin-bottom:8px;
+}
+.crop-frame:active{cursor:grabbing}
+.crop-frame img{
+  position:absolute;top:50%;left:50%;max-width:none;
+  will-change:transform;
+  transform:translate(-50%,-50%);
+}
+.crop-grid{
+  position:absolute;inset:0;pointer-events:none;
+  background:
+    linear-gradient(to right,transparent 33.2%,rgba(255,255,255,.22) 33.3%,rgba(255,255,255,.22) 33.6%,transparent 33.7%,transparent 66.2%,rgba(255,255,255,.22) 66.3%,rgba(255,255,255,.22) 66.6%,transparent 66.7%),
+    linear-gradient(to bottom,transparent 33.2%,rgba(255,255,255,.22) 33.3%,rgba(255,255,255,.22) 33.6%,transparent 33.7%,transparent 66.2%,rgba(255,255,255,.22) 66.3%,rgba(255,255,255,.22) 66.6%,transparent 66.7%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);
+}
+.crop-hint{
+  margin:0 0 10px;font-size:11.5px;color:var(--muted);text-align:center;
+  font-family:var(--mono);letter-spacing:.02em;
+}
+.crop-aspects{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;scrollbar-width:none}
+.crop-aspects::-webkit-scrollbar{display:none}
+.crop-zoom{
+  -webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:0 0 12px;
+}
+.crop-zoom::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:#3a3a47}
+.crop-zoom::-webkit-slider-thumb{
+  -webkit-appearance:none;width:26px;height:26px;border-radius:50%;
+  background:var(--accent);margin-top:-11px;border:0;
+}
+.crop-zoom::-moz-range-track{height:4px;border-radius:2px;background:#3a3a47}
+.crop-zoom::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:var(--accent)}
+.crop-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.crop-actions .btn{min-height:44px;font-size:14px}
+
+/* Foto-Ausschnitt-Button im Detail-Hero */
+.hero-crop{
+  position:absolute;right:10px;bottom:10px;z-index:2;
+  display:flex;align-items:center;gap:6px;
+  padding:7px 11px;border-radius:9px;
+  background:rgba(11,11,13,.78);border:1px solid var(--line);
+  color:var(--ink-2);font-size:12px;font-weight:500;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.hero-crop:active{background:rgba(11,11,13,.95)}
+
 /* ---------------- Sheet ---------------- */
 .sheet-scrim{
   position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);
@@ -425,6 +476,8 @@ body::before{
 }
 .detail-hero img{width:100%;height:100%;object-fit:cover}
 .detail-hero .noimg{color:#33333f}
+.hero-inner{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+.hero-inner img{width:100%;height:100%;object-fit:cover}
 .detail-title{font-size:22px;font-weight:650;letter-spacing:-.02em;margin:0 0 6px;line-height:1.25}
 .detail-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:18px}
 .detail-meta .synth{font-size:13px;color:var(--ink-2)}
@@ -509,4 +562,203 @@ body::before{
   #app{max-width:620px;margin:0 auto}
   .tabbar{left:calc(50% - 310px);right:auto;width:620px;border-radius:16px 16px 0 0;border-left:1px solid var(--line-soft);border-right:1px solid var(--line-soft)}
   .sheet{left:calc(50% - 310px);right:auto;width:620px;border-radius:20px;bottom:0}
+}
+
+/* ============================================================
+   LIQUID GLASS — transluzente Ebenen im Apple-Stil
+   (nur Chrome-Elemente werden geblurrt, Karten bleiben günstig)
+   ============================================================ */
+:root{
+  --glass-1:rgba(255,255,255,.055);
+  --glass-2:rgba(255,255,255,.085);
+  --edge:rgba(255,255,255,.10);
+  --edge-hi:rgba(255,255,255,.20);
+  --sheen:inset 0 1px 0 rgba(255,255,255,.16);
+  --blur:blur(28px) saturate(180%);
+}
+
+/* Grundfläche etwas lebendiger, damit Glas etwas zu brechen hat */
+body::before{
+  background:
+    radial-gradient(80% 40% at 20% -10%, rgba(255,139,61,.13), transparent 65%),
+    radial-gradient(70% 45% at 100% 8%, rgba(96,132,255,.10), transparent 70%),
+    radial-gradient(60% 50% at 0% 100%, rgba(255,139,61,.06), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.012) 0 1px, transparent 1px 3px);
+}
+
+/* --- Topbar --- */
+.topbar{
+  background:linear-gradient(180deg, rgba(22,22,28,.72), rgba(18,18,24,.34) 70%, transparent);
+  backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+  border-bottom:1px solid rgba(255,255,255,.05);
+}
+.count{
+  background:var(--glass-2);border:1px solid var(--edge);
+  box-shadow:var(--sheen);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+}
+.icon-btn{
+  background:var(--glass-1);border:1px solid rgba(255,255,255,.07);
+  box-shadow:var(--sheen);
+}
+
+/* --- Tabbar --- */
+.tabbar{
+  background:linear-gradient(180deg, rgba(40,40,52,.52), rgba(16,16,22,.86));
+  backdrop-filter:blur(32px) saturate(190%);-webkit-backdrop-filter:blur(32px) saturate(190%);
+  border-top:1px solid var(--edge);
+  box-shadow:0 -12px 44px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.10);
+}
+.tab{
+  border:1px solid transparent;
+}
+.tab[aria-current="page"]{
+  background:var(--glass-1);
+  border-color:rgba(255,255,255,.07);
+  box-shadow:var(--sheen);
+}
+.tab-add{
+  background:linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.04));
+  border:1px solid var(--edge);
+  box-shadow:var(--sheen), 0 4px 16px rgba(0,0,0,.3);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+}
+.tab-add[aria-current="page"]{
+  background:linear-gradient(180deg, rgba(255,139,61,.24), rgba(255,139,61,.10));
+  border-color:rgba(255,139,61,.42);
+  box-shadow:0 0 0 1px rgba(255,139,61,.14), var(--sheen);
+}
+
+/* --- Sheets: echtes Glas mit Lichtkante --- */
+.sheet{
+  background:linear-gradient(180deg, rgba(56,56,70,.60), rgba(22,22,29,.80) 42%, rgba(16,16,21,.90));
+  backdrop-filter:blur(36px) saturate(190%);-webkit-backdrop-filter:blur(36px) saturate(190%);
+  border-top:1px solid var(--edge-hi);
+  border-radius:28px 28px 0 0;
+  box-shadow:0 -1px 0 rgba(255,255,255,.09), 0 -34px 90px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.10);
+}
+.sheet::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:150px;pointer-events:none;
+  border-radius:28px 28px 0 0;
+  background:radial-gradient(90% 100% at 50% 0%, rgba(255,255,255,.13), rgba(255,255,255,.02) 55%, transparent 75%);
+}
+.sheet-grab{background:rgba(255,255,255,.22)}
+.sheet-topbar{
+  background:linear-gradient(180deg, rgba(30,30,38,.86) 55%, rgba(30,30,38,.55) 82%, rgba(30,30,38,0));
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+}
+
+/* --- Karten: Glas-Sheen ohne Blur (Performance) --- */
+.card{
+  background:linear-gradient(180deg, rgba(255,255,255,.058), rgba(255,255,255,.018));
+  border:1px solid rgba(255,255,255,.075);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07), 0 2px 12px rgba(0,0,0,.30);
+  backdrop-filter:none;
+}
+.card.is-open{
+  background:linear-gradient(180deg, rgba(255,139,61,.13), rgba(255,255,255,.03));
+  border-color:rgba(255,139,61,.30);
+}
+.thumb{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08)}
+
+/* --- Chips & Filter --- */
+.chip,.cchip{
+  background:var(--glass-1);
+  border:1px solid rgba(255,255,255,.09);
+  box-shadow:var(--sheen);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+}
+.chip.is-on,.cchip.is-on{
+  background:linear-gradient(180deg, rgba(255,139,61,.26), rgba(255,139,61,.12));
+  border-color:rgba(255,139,61,.45);
+  box-shadow:0 0 0 1px rgba(255,139,61,.12), var(--sheen);
+  color:#ffb98a;
+}
+.cchip-add{border-style:dashed;border-color:rgba(255,255,255,.14)}
+
+/* --- Formular --- */
+.field input,.field textarea,.select,.col-input,.col-new input,#search{
+  background:rgba(255,255,255,.055);
+  border:1px solid rgba(255,255,255,.10);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+}
+.field input:focus,.field textarea:focus,.select:focus,.col-input:focus,.col-new input:focus,#search:focus{
+  border-color:rgba(255,139,61,.55);
+  background:rgba(255,139,61,.07);
+  box-shadow:0 0 0 3px rgba(255,139,61,.13), inset 0 1px 0 rgba(255,255,255,.07);
+}
+.photo-drop{
+  background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.015));
+  border:1px dashed rgba(255,255,255,.16);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+}
+.favrow{
+  background:var(--glass-1);border:1px solid rgba(255,255,255,.09);box-shadow:var(--sheen);
+}
+.bigplayer,.detail-notes{
+  background:linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.02));
+  border:1px solid rgba(255,255,255,.085);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07);
+}
+
+/* --- Buttons --- */
+.btn-primary{
+  background:linear-gradient(180deg,#ffab6a,#f07f30);
+  border:1px solid rgba(255,190,140,.55);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 6px 20px rgba(255,139,61,.28);
+  color:#1c0e03;
+}
+.btn-primary:active{background:linear-gradient(180deg,#f29b5c,#d9702a)}
+.btn-ghost{
+  background:var(--glass-1);
+  border:1px solid rgba(255,255,255,.11);
+  box-shadow:var(--sheen);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+}
+.btn-danger{
+  background:rgba(255,95,95,.07);
+  border:1px solid rgba(255,95,95,.32);
+  box-shadow:var(--sheen);
+}
+.sheet-done{
+  background:linear-gradient(180deg,#ffab6a,#f07f30);
+  border:1px solid rgba(255,190,140,.55);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 4px 14px rgba(255,139,61,.3);
+  color:#1c0e03;
+}
+.sheet-done:active{background:linear-gradient(180deg,#f29b5c,#d9702a)}
+
+/* --- Toast & Crop --- */
+.toast{
+  background:linear-gradient(180deg, rgba(60,60,74,.72), rgba(28,28,36,.82));
+  border:1px solid var(--edge);
+  box-shadow:0 12px 34px rgba(0,0,0,.55), var(--sheen);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+}
+.crop-frame{
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.6), 0 8px 26px rgba(0,0,0,.45);
+}
+.preset{
+  background:linear-gradient(180deg, rgba(255,139,61,.22), rgba(255,139,61,.10));
+  border:1px solid rgba(255,139,61,.38);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+}
+.pnolink{color:#7b7b88}
+@media (min-width:700px){
+  .sheet{border-radius:28px}
+  .sheet::before{border-radius:28px}
+}
+
+/* Nachtrag Glas: Sortier-Auswahl + Sticky-Formularbalken */
+.sortsel{
+  background-color:rgba(255,255,255,.055);
+  border:1px solid rgba(255,255,255,.10);
+  box-shadow:var(--sheen);
+  color:var(--ink-2);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+}
+.form-actions{
+  background:linear-gradient(180deg,rgba(11,11,13,0) 0%,rgba(12,12,15,.86) 32%,rgba(10,10,12,.97) 100%);
 }
