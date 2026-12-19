@@ -52,6 +52,8 @@
       </select>
     </div>
 
+    <div class="colbar" id="colbar" hidden></div>
+
     <div id="list" class="list"></div>
 
     <div class="empty" id="empty" hidden>
@@ -111,6 +113,11 @@
       </div>
 
       <label class="field">
+        <span class="lbl">Collection <small>optional</small></span>
+        <select name="collection" id="fCollection" class="select"><option value="">Keine</option></select>
+      </label>
+
+      <label class="field">
         <span class="lbl">Dropbox-Link <small>Audio deiner Aufnahme</small></span>
         <input name="audio" id="fAudio" type="url" inputmode="url" placeholder="https://www.dropbox.com/scl/fi/…" spellcheck="false">
         <span class="hint" id="audioHint">Teile-Link einfügen – wird automatisch abspielbar gemacht.</span>
@@ -160,6 +167,9 @@
 <section class="sheet sheet-sm" id="menuSheet" hidden aria-modal="true" role="dialog">
   <div class="sheet-grab"></div>
   <div class="menu-list">
+    <button class="menu-item" id="menuCollections">
+      <span>Collections verwalten<small>anlegen, umbenennen, löschen</small></span>
+    </button>
     <button class="menu-item" id="menuExport">
       <span>Backup exportieren<small>alle Sounds + Bilder als .json</small></span>
     </button>
@@ -179,6 +189,21 @@
   </div>
   <input type="file" id="importInput" accept="application/json,.json" hidden>
   <button class="btn btn-ghost menu-close" id="menuClose">Schließen</button>
+</section>
+
+<!-- ================= COLLECTIONS SHEET ================= -->
+<section class="sheet sheet-sm" id="colSheet" hidden aria-modal="true" role="dialog">
+  <div class="sheet-grab"></div>
+  <div class="sheet-topbar">
+    <span class="sheet-title">Collections</span>
+    <button class="sheet-done" data-close-sheet>Fertig</button>
+  </div>
+  <div class="col-list" id="colList"></div>
+  <div class="col-new">
+    <input id="colName" type="text" placeholder="Neue Collection …" maxlength="40" autocomplete="off" spellcheck="false">
+    <button class="btn btn-primary" id="colCreate">Anlegen</button>
+  </div>
+  <button class="btn btn-ghost menu-close" data-close-sheet>Schließen</button>
 </section>
 
 <div class="toast" id="toast"></div>

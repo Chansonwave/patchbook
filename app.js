@@ -7,10 +7,11 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.0.0';
+  const APP_VERSION = '1.1.0';
   const DB_NAME = 'patchbook';
-  const DB_VER = 1;
+  const DB_VER = 2;
   const STORE = 'sounds';
+  const C_STORE = 'collections';
   const LS = { ocr: 'pb.ocr', sort: 'pb.sort' };
 
   /* ---------- kleine Helfer ---------- */
@@ -51,6 +52,10 @@
           const st = db.createObjectStore(STORE, { keyPath: 'id' });
           st.createIndex('createdAt', 'createdAt');
         }
+        if (!db.objectStoreNames.contains(C_STORE)) {
+          const cs = db.createObjectStore(C_STORE, { keyPath: 'id' });
+          cs.createIndex('order', 'order');
+        }
         if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
       };
       req.onsuccess = () => resolve(req.result);
@@ -59,29 +64,29 @@
     return dbPromise;
   }
 
-  async function dbAll() {
+  async function dbAll(store) {
     const db = await openDB();
     return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE, 'readonly');
-      const rq = tx.objectStore(STORE).getAll();
+      const tx = db.transaction(store || STORE, 'readonly');
+      const rq = tx.objectStore(store || STORE).getAll();
       rq.onsuccess = () => resolve(rq.result || []);
       rq.onerror = () => reject(rq.error);
     });
   }
-  async function dbPut(item) {
+  async function dbPut(item, store) {
     const db = await openDB();
     return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE, 'readwrite');
-      tx.objectStore(STORE).put(item);
+      const tx = db.transaction(store || STORE, 'readwrite');
+      tx.objectStore(store || STORE).put(item);
       tx.oncomplete = () => resolve(item);
       tx.onerror = () => reject(tx.error);
     });
   }
-  async function dbDel(id) {
+  async function dbDel(id, store) {
     const db = await openDB();
     return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE, 'readwrite');
-      tx.objectStore(STORE).delete(id);
+      const tx = db.transaction(store || STORE, 'readwrite');
+      tx.objectStore(store || STORE).delete(id);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
@@ -92,12 +97,14 @@
      ============================================================ */
   const state = {
     sounds: [],
+    collections: [],
     filter: 'all',
+    collection: 'all',
     sort: localStorage.getItem(LS.sort) || 'manual',
     query: '',
     openId: null,
     tab: 'library',
-    draft: { image: null, favorite: false },
+    draft: { image: null, favorite: false, collectionId: '' },
     badAudio: new Set()
   };
 
@@ -147,7 +154,7 @@
     });
   }
 
-  async function fileToDataURL(file, maxEdge, quality) {
+  async function fileToDataURL(file, maxEdge, quality, noCap) {
     maxEdge = maxEdge || 1400;
     quality = quality || 0.82;
     let img;
@@ -171,8 +178,8 @@
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, cw, ch);
     let out = cv.toDataURL('image/jpeg', quality);
-    // sehr große Ergebnisse nochmal kleiner
-    if (out.length > 900000) {
+    // sehr große Ergebnisse nochmal kleiner (nicht beim OCR-Bild)
+    if (!noCap && out.length > 900000) {
       const cv2 = document.createElement('canvas');
       const s2 = Math.min(1, 1000 / Math.max(cw, ch));
       cv2.width = Math.round(cw * s2); cv2.height = Math.round(ch * s2);
@@ -228,27 +235,110 @@
     return '';
   }
 
-  function guessPreset(text) {
-    const t = String(text).replace(/(?<=[\s#.:])[Oo](?=\d)/g, '0').replace(/(?<=\d)[Oo]\b/g, '0');
-    let m = t.match(/(?:preset|patch|program|prog|sound)\s*(?:no\.?|nr\.?|#)?\s*[:\-]?\s*(\d{1,3})/i);
-    if (!m) m = t.match(/#\s*(\d{1,3})/);
-    if (!m) m = t.match(/\bP\s*(\d{1,3})\b/);
-    if (m) return String(m[1]).padStart(3, '0');
-    const nums = (t.match(/\b\d{1,3}\b/g) || []).filter((n) => +n <= 799);
-    if (!nums.length) return '';
-    const three = nums.find((n) => n.length === 3);
-    return three || nums[0];
+  function digitsOf(raw) {
+    return String(raw)
+      .replace(/[OoQ]/g, '0').replace(/[lI|!]/g, '1').replace(/[Ss]/g, '5')
+      .replace(/[Bb]/g, '8').replace(/[Zz]/g, '2').replace(/[Gg]/g, '6')
+      .replace(/[^0-9]/g, '');
+  }
+
+  /* Alle Wörter mit Boxen aus dem Tesseract-Ergebnis einsammeln */
+  function collectWords(data) {
+    const out = [], seen = new Set();
+    const push = (w) => {
+      if (!w || !w.text || !w.bbox) return;
+      const k = w.bbox.x0 + ':' + w.bbox.y0 + ':' + w.text;
+      if (seen.has(k)) return;
+      seen.add(k); out.push(w);
+    };
+    if (Array.isArray(data.words)) data.words.forEach(push);
+    if (Array.isArray(data.lines)) data.lines.forEach((l) => (l.words || []).forEach(push));
+    if (Array.isArray(data.blocks)) data.blocks.forEach((b) => (b.paragraphs || []).forEach((p) => (p.lines || []).forEach((l) => (l.words || []).forEach(push))));
+    return out;
+  }
+
+  /* Preset-Nummer: die GRÖSSTE eigenständige Zahl im Bild gewinnt.
+     Zahlen, die an einem Modellnamen kleben (PROPHET-6, JUNO-106),
+     zählen nicht — nur freistehende Zahlen oder Bank-Kürzel wie A047. */
+  function pickPreset(words, text) {
+    const NUM_ONLY = /^[#№]?[\d.,:;'’\-\s]+$/;
+    const BANK_PREFIX = /^[A-Ha-h]{1,2}[- ]?\d{2,4}$/;
+
+    const cands = [];
+    for (const w of words) {
+      const raw = String(w.text || '').trim();
+      if (!raw) continue;
+      const d = digitsOf(raw);
+      if (!d || d.length > 4) continue;
+      const h = Math.abs((w.bbox.y1 || 0) - (w.bbox.y0 || 0));
+      const wd = Math.abs((w.bbox.x1 || 0) - (w.bbox.x0 || 0));
+      const free = NUM_ONLY.test(raw) || BANK_PREFIX.test(raw);
+      if (!free) continue;
+      cands.push({ v: d, h: h, area: h * wd, conf: w.confidence || 0, len: d.length });
+    }
+
+    const bySize = (a, b) => (b.h - a.h) || (b.area - a.area) || (b.conf - a.conf);
+
+    if (cands.length) {
+      cands.sort(bySize);
+      const topH = cands[0].h;
+      // alles, was ähnlich groß ist wie die größte Zahl
+      const near = cands.filter((c) => c.h >= topH * 0.85);
+      const pick = near.find((c) => c.len === 3) || near.find((c) => c.len === 2) || near[0];
+      return pick.v;
+    }
+
+    // kein freistehender Treffer → Schlüsselwort im gesamten Text suchen
+    const t = String(text || '');
+    const kw = t.match(/(?:preset|patch|program|prog|sound|bank)\s*(?:no\.?|nr\.?|#)?\s*[:\-]?\s*([0-9OoQlI]{1,4})/i);
+    if (kw) return digitsOf(kw[1]);
+    const hash = t.match(/#\s*([0-9]{1,4})/);
+    if (hash) return hash[1];
+    return '';
+  }
+
+  let workerPromise = null;
+  function getWorker() {
+    if (!workerPromise) {
+      workerPromise = (async () => {
+        await ensureTesseract();
+        const w = await window.Tesseract.createWorker('eng');
+        return w;
+      })().catch((e) => { workerPromise = null; throw e; });
+    }
+    return workerPromise;
   }
 
   async function runOcr(dataURL, onStatus) {
     onStatus('loading');
-    await ensureTesseract();
     onStatus('reading');
-    const res = await window.Tesseract.recognize(dataURL, 'eng', {
-      logger: (m) => { if (m.status === 'recognizing text') onStatus('reading'); }
-    });
-    const text = (res && res.data && res.data.text) || '';
-    return { text: text, synth: guessSynth(text), preset: guessPreset(text) };
+    try {
+      const w = await getWorker();
+      // Pass 1: „sparse text" findet auch große, einzeln stehende Ziffern
+      await w.setParameters({ tessedit_pageseg_mode: '11' });
+      let r = await w.recognize(dataURL);
+      let data = (r && r.data) || {};
+      let preset = pickPreset(collectWords(data), data.text || '');
+      let synth = guessSynth(data.text || '');
+
+      if (!preset) {
+        // Pass 2: zusammenhängender Textblock
+        await w.setParameters({ tessedit_pageseg_mode: '6' });
+        r = await w.recognize(dataURL);
+        const d2 = (r && r.data) || {};
+        const p2 = pickPreset(collectWords(d2), d2.text || '');
+        if (p2) { data = d2; preset = p2; }
+        if (!synth) synth = guessSynth(d2.text || '');
+      }
+      const text = data.text || '';
+      return { text: text, words: collectWords(data).length, synth: synth, preset: preset };
+    } catch (e) {
+      // Notfall: einfache API
+      const res = await window.Tesseract.recognize(dataURL, 'eng');
+      const d = (res && res.data) || {};
+      const text = d.text || '';
+      return { text: text, words: 0, synth: guessSynth(text), preset: pickPreset([], text) };
+    }
   }
 
   /* ============================================================
@@ -348,6 +438,8 @@
     }
     if (state.filter === 'fav') list = list.filter((s) => s.favorite);
     if (state.filter === 'audio') list = list.filter((s) => !!s.audio);
+    if (state.collection === 'none') list = list.filter((s) => !s.collectionId);
+    else if (state.collection !== 'all') list = list.filter((s) => s.collectionId === state.collection);
 
     const S = state.sort;
     list.sort((a, b) => {
@@ -394,9 +486,49 @@
       '</article>';
   }
 
+  function collectionOptions(selected) {
+    const cols = state.collections.slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+    const sel = selected || '';
+    let o = '<option value=""' + (sel ? '' : ' selected') + '>Keine Collection</option>';
+    o += cols.map((c) => '<option value="' + c.id + '"' + (sel === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('');
+    return o;
+  }
+
+  function renderCollectionBar() {
+    const bar = $('#colbar');
+    if (!bar) return;
+    const cols = state.collections.slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+    const loose = state.sounds.filter((s) => !s.collectionId).length;
+    if (!cols.length && !loose) { bar.hidden = true; bar.innerHTML = ''; return; }
+    bar.hidden = false;
+
+    const chip = (id, label, on) => '<button class="cchip' + (on ? ' is-on' : '') + '" data-col="' + id + '">' + esc(label) + '</button>';
+    let html = chip('all', 'Alle Sounds', state.collection === 'all');
+    cols.forEach((c) => {
+      const n = state.sounds.filter((s) => s.collectionId === c.id).length;
+      html += chip(c.id, c.name + (n ? ' · ' + n : ''), state.collection === c.id);
+    });
+    if (loose) html += chip('none', 'Ohne Collection', state.collection === 'none');
+    html += '<button class="cchip cchip-add" id="colAdd">+ Collection</button>';
+    bar.innerHTML = html;
+  }
+
+  function fillCollectionSelects() {
+    const cols = state.collections.slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+    const opts = '<option value="">Keine</option>' + cols.map((c) => '<option value="' + c.id + '">' + esc(c.name) + '</option>').join('');
+    const fs = $('#fCollection');
+    if (fs) {
+      const cur = fs.value;
+      fs.innerHTML = opts;
+      if (cur) fs.value = cur;
+    }
+  }
+
   function render() {
     const list = sortedList();
     $('#count').textContent = state.sounds.length;
+    renderCollectionBar();
+    fillCollectionSelects();
     const box = $('#list');
     box.innerHTML = list.map(cardHTML).join('');
     const showEmpty = state.sounds.length === 0;
@@ -456,7 +588,10 @@
       $('#photoEmpty').hidden = true;
       $('#photoBadge').hidden = false;
       $('#photoDrop').classList.add('has-img');
-      if (localStorage.getItem(LS.ocr) !== 'off') autoOcr(dataUrl);
+      if (localStorage.getItem(LS.ocr) !== 'off') {
+        // für die Texterkennung ein schärferes Bild als das gespeicherte Thumbnail
+        fileToDataURL(file, 2400, 0.93, true).then((hi) => autoOcr(hi)).catch(() => autoOcr(dataUrl));
+      }
     } catch (e) {
       toast('Bild konnte nicht geladen werden');
     }
@@ -525,6 +660,7 @@
       preset: preset,
       audio: audioUrl,
       notes: notes,
+      collectionId: ($('#fCollection') && $('#fCollection').value) || '',
       image: state.draft.image || null,
       favorite: !!state.draft.favorite,
       order: maxOrder + 1,
@@ -568,6 +704,10 @@
       : '<svg class="noimg" viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><circle cx="8.5" cy="10.5" r="1.6"/><path d="M3 17.5l5.2-4 3.6 3 3-2.5 5.2 4.2"/></svg>';
 
     return '' +
+      '<div class="sheet-topbar">' +
+        '<span class="sheet-title">Preset</span>' +
+        '<button class="sheet-done" id="dCloseTop">Fertig</button>' +
+      '</div>' +
       '<div class="detail-hero" id="dHero">' + hero + '</div>' +
       '<div class="field" style="margin-bottom:12px">' +
         '<span class="lbl">Name</span>' +
@@ -578,6 +718,11 @@
           '<input id="dSynth" type="text" maxlength="60" list="synthList" value="' + esc(s.synth) + '"></div>' +
         '<div class="field" style="margin:0"><span class="lbl">Preset-Nr.</span>' +
           '<input id="dPreset" type="text" inputmode="numeric" maxlength="12" value="' + esc(s.preset) + '"></div>' +
+      '</div>' +
+
+      '<div class="field" style="margin-bottom:14px">' +
+        '<span class="lbl">Collection</span>' +
+        '<select id="dCollection" class="select">' + collectionOptions(s.collectionId) + '</select>' +
       '</div>' +
 
       (hasAudio
@@ -695,6 +840,18 @@
     });
 
     $('#dClose').addEventListener('click', () => { closeSheet(); render(); });
+    $('#dCloseTop').addEventListener('click', () => { closeSheet(); render(); });
+
+    const selC = $('#dCollection');
+    if (selC) selC.addEventListener('change', async () => {
+      const cur = get();
+      if (!cur) return;
+      cur.collectionId = selC.value || '';
+      cur.updatedAt = now();
+      await dbPut(cur);
+      render();
+      toast(cur.collectionId ? 'Collection geändert' : 'Aus Collection entfernt');
+    });
     $('#dDel').addEventListener('click', async () => {
       const cur = get();
       if (!cur) return;
@@ -728,6 +885,7 @@
     $('#sheet').hidden = true;
     $('#scrim').hidden = true;
     $('#menuSheet').hidden = true;
+    $('#colSheet').hidden = true;
     document.body.style.overflow = '';
     state.openId = null;
   }
@@ -797,6 +955,7 @@
     }
   });
   $('#menuClose').addEventListener('click', () => { closeSheet(); });
+  $('#menuCollections').addEventListener('click', () => { $('#menuSheet').hidden = true; openCollections(false); });
 
   $('#menuOcr').addEventListener('change', (e) => {
     localStorage.setItem(LS.ocr, e.target.checked ? 'on' : 'off');
@@ -888,6 +1047,123 @@
   });
 
   /* ============================================================
+     12b. COLLECTIONS
+     ============================================================ */
+  function openCollections(focusNew) {
+    renderCollections();
+    $('#colSheet').hidden = false;
+    $('#scrim').hidden = false;
+    document.body.style.overflow = 'hidden';
+    if (focusNew) setTimeout(() => { const i = $('#colName'); if (i) i.focus(); }, 260);
+  }
+
+  function renderCollections() {
+    const box = $('#colList');
+    const cols = state.collections.slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+    if (!cols.length) {
+      box.innerHTML = '<div class="col-empty">Noch keine Collection — lege unten die erste an.</div>';
+      return;
+    }
+    box.innerHTML = cols.map((c) => {
+      const n = state.sounds.filter((s) => s.collectionId === c.id).length;
+      return '<div class="col-row">' +
+        '<input class="col-input" data-rename="' + c.id + '" value="' + esc(c.name) + '" maxlength="40" spellcheck="false">' +
+        '<span class="col-count">' + n + '</span>' +
+        '<button class="col-del" data-delcol="' + c.id + '" aria-label="Collection löschen">✕</button>' +
+        '</div>';
+    }).join('');
+  }
+
+  async function createCollection(name) {
+    name = String(name || '').trim();
+    if (!name) { toast('Bitte einen Namen eingeben'); return; }
+    const maxOrder = state.collections.reduce((m, c) => Math.max(m, c.order || 0), 0);
+    const c = {
+      id: 'c_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name: name, order: maxOrder + 1, createdAt: now()
+    };
+    await dbPut(c, C_STORE);
+    state.collections.push(c);
+    render(); renderCollections();
+    toast('Collection „' + name + '“ angelegt');
+  }
+
+  $('#colbar').addEventListener('click', (e) => {
+    if (e.target.closest('#colAdd')) { openCollections(true); return; }
+    const c = e.target.closest('[data-col]');
+    if (!c) return;
+    state.collection = c.getAttribute('data-col');
+    render();
+  });
+
+  $('#colCreate').addEventListener('click', async () => {
+    const i = $('#colName');
+    await createCollection(i.value);
+    i.value = '';
+  });
+  $('#colName').addEventListener('keydown', async (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); await createCollection(e.target.value); e.target.value = ''; }
+  });
+
+  $('#colList').addEventListener('change', async (e) => {
+    const inp = e.target.closest('[data-rename]');
+    if (!inp) return;
+    const id = inp.getAttribute('data-rename');
+    const c = state.collections.find((x) => x.id === id);
+    if (!c) return;
+    const name = inp.value.trim() || c.name;
+    inp.value = name;
+    if (name === c.name) return;
+    c.name = name;
+    await dbPut(c, C_STORE);
+    render();
+    toast('Umbenannt');
+  });
+
+  $('#colList').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-delcol]');
+    if (!btn) return;
+    const id = btn.getAttribute('data-delcol');
+    const c = state.collections.find((x) => x.id === id);
+    if (!c) return;
+    const n = state.sounds.filter((s) => s.collectionId === id).length;
+    if (!confirm('Collection „' + c.name + '“ löschen?' + (n ? '\n' + n + ' Sound(s) bleiben erhalten und rutschen in „Ohne Collection“.' : ''))) return;
+    // Sounds behalten wir, nur die Zuordnung fällt weg
+    for (const s of state.sounds) {
+      if (s.collectionId === id) { s.collectionId = ''; s.updatedAt = now(); await dbPut(s); }
+    }
+    await dbDel(id, C_STORE);
+    state.collections = state.collections.filter((x) => x.id !== id);
+    if (state.collection === id) state.collection = 'all';
+    render(); renderCollections();
+    toast('Collection gelöscht');
+  });
+
+  /* ---- Swipe-down zum Schließen (zusammen mit Fertig-Buttons) ---- */
+  function enableSwipeClose(el) {
+    if (!el) return;
+    let startY = 0, dy = 0, active = false;
+    el.addEventListener('touchstart', (e) => {
+      if (el.scrollTop > 2) return;
+      startY = e.touches[0].clientY; dy = 0; active = true;
+      el.style.transition = 'none';
+    }, { passive: true });
+    el.addEventListener('touchmove', (e) => {
+      if (!active) return;
+      dy = e.touches[0].clientY - startY;
+      if (dy > 0 && el.scrollTop <= 2) el.style.transform = 'translateY(' + dy + 'px)';
+    }, { passive: true });
+    el.addEventListener('touchend', () => {
+      if (!active) return;
+      active = false;
+      el.style.transition = '';
+      el.style.transform = '';
+      if (dy > 110) closeSheet();
+      dy = 0;
+    }, { passive: true });
+  }
+
+  /* ============================================================
      13. START
      ============================================================ */
   function fillSynthList() {
@@ -910,6 +1186,7 @@
 
     try {
       state.sounds = await dbAll();
+      state.collections = await dbAll(C_STORE);
       // order reparieren, falls Altbestand ohne order
       let need = false;
       state.sounds.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
@@ -922,6 +1199,11 @@
 
     render();
     setTab('library');
+
+    // Schließen vereinfachen: Wisch nach unten, Griff antippen, „Fertig“
+    ['#sheet', '#colSheet', '#menuSheet'].forEach((sel) => enableSwipeClose($(sel)));
+    $$('.sheet-grab').forEach((g) => g.addEventListener('click', () => closeSheet()));
+    $$('[data-close-sheet]').forEach((b) => b.addEventListener('click', () => { closeSheet(); render(); }));
 
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       navigator.serviceWorker.register('sw.js').catch(() => {});

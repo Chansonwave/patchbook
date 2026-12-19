@@ -324,6 +324,76 @@ body::before{
 }
 .tab-add[aria-current="page"]{background:var(--accent-soft);border-color:var(--accent-dim)}
 
+/* ---------------- Collections-Bar ---------------- */
+.colbar{
+  display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;
+  margin:0 0 12px;padding-bottom:2px;
+}
+.colbar::-webkit-scrollbar{display:none}
+.cchip{
+  flex:0 0 auto;height:32px;padding:0 12px;border-radius:9px;
+  border:1px solid var(--line);background:var(--panel);
+  color:var(--ink-2);font-size:13px;font-weight:500;white-space:nowrap;
+  transition:.15s;
+}
+.cchip.is-on{background:var(--accent-soft);border-color:var(--accent-dim);color:var(--accent)}
+.cchip-add{border-style:dashed;color:var(--muted)}
+
+/* ---------------- Collections-Sheet ---------------- */
+.col-list{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.col-row{display:flex;align-items:center;gap:9px}
+.col-input{
+  flex:1;min-width:0;background:var(--card);border:1px solid var(--line);
+  border-radius:10px;padding:11px 12px;font-size:16px;color:var(--ink);outline:none;
+  -webkit-appearance:none;
+}
+.col-input:focus{border-color:var(--accent-dim);background:var(--card-hi)}
+.col-count{
+  flex:0 0 auto;font-family:var(--mono);font-size:11px;color:var(--muted);
+  min-width:22px;text-align:center;
+}
+.col-del{
+  flex:0 0 auto;width:34px;height:34px;border-radius:9px;
+  display:grid;place-items:center;color:#6a6a78;font-size:14px;
+  border:1px solid var(--line);
+}
+.col-del:active{color:var(--danger);border-color:rgba(255,95,95,.4)}
+.col-empty{font-size:13px;color:var(--muted);padding:6px 2px 12px}
+.col-new{display:grid;grid-template-columns:1fr auto;gap:9px;margin-bottom:10px}
+.col-new input{
+  background:var(--card);border:1px solid var(--line);border-radius:11px;
+  padding:12px 13px;font-size:16px;color:var(--ink);outline:none;-webkit-appearance:none;
+}
+.col-new input:focus{border-color:var(--accent-dim)}
+.col-new .btn{width:auto;padding:0 18px;min-height:46px}
+
+/* Sheet-Kopf mit Fertig-Button (bleibt beim Scrollen oben) */
+.sheet-topbar{
+  position:sticky;top:0;z-index:4;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin:0 -16px 12px;padding:2px 16px 10px;
+  background:linear-gradient(180deg,var(--panel) 62%,rgba(19,19,23,.92) 88%,rgba(19,19,23,0));
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+}
+.sheet-title{
+  font-family:var(--mono);font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);
+}
+.sheet-done{
+  min-height:36px;padding:0 15px;border-radius:10px;
+  background:var(--accent);color:#180c03;font-size:14px;font-weight:600;
+}
+.sheet-done:active{background:#e57c33}
+
+/* Select (Collection-Auswahl) */
+.select{
+  width:100%;background:var(--card);border:1px solid var(--line);
+  border-radius:11px;padding:12px 34px 12px 13px;font-size:16px;color:var(--ink);
+  outline:none;-webkit-appearance:none;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2384848f' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 13px center;
+}
+.select:focus{border-color:var(--accent-dim);background-color:var(--card-hi)}
+
 /* ---------------- Sheet ---------------- */
 .sheet-scrim{
   position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);

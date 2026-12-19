@@ -35,14 +35,24 @@ cd patchbook && python3 -m http.server 8765
 - **My Sounds** — alle Einträge. Suche, Filter (Alle / Favoriten / Mit Audio),
   Sortierung (Manuell, Neueste, Name, Synth, Preset-Nr.).
   Play-Button in der Karte spielt die angehängte Aufnahme.
+- **Collections** — unter den Filtern liegt die Collection-Leiste: *Alle Sounds*,
+  deine eigenen Collections (mit Anzahl) und *Ohne Collection*. Über
+  **+ Collection** oder **⋯ → Collections verwalten** legst du neue an,
+  benennst sie im Feld direkt um und löschst sie wieder. Beim Löschen bleiben
+  die Sounds erhalten und rutschen nach *Ohne Collection*.
 - **Sound hinzufügen** — Foto wählen (Kamera oder Mediathek). Die Texterkennung
-  liest Preset-Nummer und Synth-Modell aus dem Bild und füllt die Felder vor
-  (jederzeit korrigierbar). Dropbox-Link einfügen, speichern.
+  liest die **größte freistehende Zahl** im Bild als Preset-Nummer und den
+  Synth-Namen aus dem Text (jederzeit korrigierbar). Zahlen, die an einem
+  Modellnamen kleben (PROPHET-6, JUNO-106), werden bewusst ignoriert.
+  Danach Dropbox-Link und Collection wählen, speichern.
 - **Eintrag antippen** — Detailansicht. Alles direkt editierbar, wird automatisch
   gespeichert. Foto antippen = Foto austauschen. „Nach oben / unten“ sortiert
   manuell, „Sound löschen“ entfernt den Eintrag.
-- **⋯ Menü** — Backup exportieren/importieren, Auto-Texterkennung an/aus,
-  Speicherbelegung.
+- **Schließen** — oben rechts der orange **Fertig**-Button (bleibt beim Scrollen
+  sichtbar), alternativ nach unten wischen, auf den grauen Griff tippen oder
+  neben das Sheet tippen.
+- **⋯ Menü** — Collections verwalten, Backup exportieren/importieren,
+  Auto-Texterkennung an/aus, Speicherbelegung.
 
 ## Dropbox-Links
 
@@ -54,10 +64,11 @@ zeigt die Karte „in Dropbox öffnen“ als Ausweg.
 
 ## Daten & Updates
 
-- Alle Einträge liegen in IndexedDB (`patchbook` → Store `sounds`), Bilder als
-  komprimierte JPEG-DataURLs (~150–400 KB pro Foto).
+- Alle Einträge liegen in IndexedDB (`patchbook` → Store `sounds`, Collections in
+  `collections`), Bilder als komprimierte JPEG-DataURLs (~150–400 KB pro Foto).
 - Speichername und Schema bleiben bei Updates gleich: **Code austauschen löscht
-  keine Daten.** Bei Bedarf nur Stores ergänzen, nie entfernen.
+  keine Daten.** Neue Datenbank-Versionen legen nur fehlende Stores an, alte
+  Inhalte bleiben unangetastet (getestet von Version 1 auf 2).
 - Zusätzlich `navigator.storage.persist()` beim Start, damit iOS den Speicher
   nicht aufräumt.
 - Sicherheitsnetz: **⋯ → Backup exportieren** (eine .json mit allen Bildern).
