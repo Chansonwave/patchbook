@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.4.3';
+  const APP_VERSION = '1.5.0';
   const DB_NAME = 'patchbook';
   const DB_VER = 3;
   const STORE = 'sounds';
@@ -89,6 +89,18 @@
       'help.p2': 'Du holst deine Sounds so herüber: in der Ansicht, wo sie liegen, ⋯ → Backup in Zwischenablage. Danach hier: ⋯ → Aus Zwischenablage importieren.',
       'help.copyOut': 'Backup kopieren', 'help.clipIn': 'Aus Zwischenablage holen',
       'help.note': 'Tipp: Am einfachsten dauerhaft nur in einer der beiden Ansichten arbeiten.',
+      'menu.tut': "So geht's auf den Home-Screen", 'menu.tutSub': 'Tutorial mit echten Screenshots',
+      'tut.prev': 'Zurück', 'tut.next': 'Weiter', 'tut.skip': 'Überspringen', 'tut.start': "Los geht's",
+      'tut.1t': '1 · In Safari öffnen',
+      'tut.1b': 'Ruf patchbook.surge.sh in Safari auf — nicht in Chrome. Nur Safari kann Websites zum Home-Bildschirm hinzufügen.',
+      'tut.2t': '2 · Teilen-Menü öffnen',
+      'tut.2b': 'Tippe unten rechts auf die drei Punkte und dann auf „Teilen“.',
+      'tut.3t': '3 · Zum Home-Bildschirm',
+      'tut.3b': 'Im Teilen-Menü nach unten scrollen und „Zum Home-Bildschirm“ wählen (untere Reihe, zweites Symbol).',
+      'tut.4t': '4 · Hinzufügen',
+      'tut.4b': 'Lass „Als Web-App öffnen“ eingeschaltet — dann startet Patchbook ohne Safari-Leiste. Danach oben rechts auf „Hinzufügen“.',
+      'tut.5t': '5 · Fertig',
+      'tut.5b': 'Das Icon liegt auf deinem Home-Screen. Deine Patches bleiben lokal auf dem Gerät gespeichert.',
       'save': 'Speichern', 'saved': 'Gespeichert'
     },
     en: {
@@ -138,6 +150,18 @@
       'help.p2': 'To bring your sounds over: in the view that has them, ⋯ → Backup to clipboard. Then here: ⋯ → Import from clipboard.',
       'help.copyOut': 'Copy backup', 'help.clipIn': 'Import from clipboard',
       'help.note': 'Tip: the simplest is to keep working in just one of the two views.',
+      'menu.tut': 'How to add it to your home screen', 'menu.tutSub': 'Tutorial with real screenshots',
+      'tut.prev': 'Back', 'tut.next': 'Next', 'tut.skip': 'Skip', 'tut.start': "Let's go",
+      'tut.1t': '1 · Open in Safari',
+      'tut.1b': 'Open patchbook.surge.sh in Safari — not Chrome. Only Safari can add websites to the home screen.',
+      'tut.2t': '2 · Open the share menu',
+      'tut.2b': 'Tap the three dots at the bottom right, then tap “Share”.',
+      'tut.3t': '3 · Add to Home Screen',
+      'tut.3b': 'Scroll down in the share sheet and choose “Add to Home Screen” (bottom row, second icon).',
+      'tut.4t': '4 · Add',
+      'tut.4b': 'Keep “Open as Web App” switched on — then Patchbook starts without the Safari bar. Then tap “Add” at the top right.',
+      'tut.5t': '5 · Done',
+      'tut.5b': 'The icon is on your home screen now. Your patches stay stored locally on the device.',
       'save': 'Save', 'saved': 'Saved'
     }
   };
@@ -1197,6 +1221,7 @@
     $('#shareSheet').hidden = true;
     $('#guestSheet').hidden = true;
     $('#helpSheet').hidden = true;
+    if (!$('#tutSheet').hidden) { localStorage.setItem('pb.tut', 'done'); $('#tutSheet').hidden = true; }
     document.body.style.overflow = '';
     state.openId = null;
   }
@@ -1878,6 +1903,50 @@
   }
 
   /* ============================================================
+     11f. TUTORIAL (Home-Screen)
+     ============================================================ */
+  const TUT_STEPS = 5;
+  let tutIdx = 0;
+
+  function renderTut() {
+    const n = tutIdx + 1;
+    $('#tutCounter').textContent = n + ' / ' + TUT_STEPS;
+    const img = $('#tutImg');
+    img.src = 'tuto/step' + n + '.jpg';
+    img.alt = t('tut.' + n + 't');
+    $('#tutTitle').textContent = t('tut.' + n + 't');
+    $('#tutText').textContent = t('tut.' + n + 'b');
+    let dots = '';
+    for (let i = 0; i < TUT_STEPS; i++) dots += '<span class="tut-dot' + (i === tutIdx ? ' on' : '') + '"></span>';
+    $('#tutDots').innerHTML = dots;
+    $('#tutPrev').style.display = tutIdx === 0 ? 'none' : '';
+    document.querySelector('.tut-nav').classList.toggle('single', tutIdx === 0);
+    $('#tutNext').textContent = tutIdx === TUT_STEPS - 1 ? t('tut.start') : t('tut.next');
+    $('#tutSkip').style.visibility = tutIdx === TUT_STEPS - 1 ? 'hidden' : 'visible';
+    $('#tutSheet').scrollTop = 0;
+  }
+
+  function openTut() {
+    tutIdx = 0;
+    renderTut();
+    openSheetRaw('#tutSheet');
+  }
+
+  function closeTut() {
+    localStorage.setItem('pb.tut', 'done');
+    closeSheet();
+  }
+
+  $('#tutNext').addEventListener('click', () => {
+    if (tutIdx >= TUT_STEPS - 1) { closeTut(); return; }
+    tutIdx++; renderTut();
+  });
+  $('#tutPrev').addEventListener('click', () => { if (tutIdx > 0) { tutIdx--; renderTut(); } });
+  $('#tutSkip').addEventListener('click', closeTut);
+  $('#tutClose').addEventListener('click', closeTut);
+  $('#menuTutorial').addEventListener('click', () => { $('#menuSheet').hidden = true; openTut(); });
+
+  /* ============================================================
      12. MENÜ: Backup / Einstellungen
      ============================================================ */
   $('#btnMenu').addEventListener('click', async () => {
@@ -2211,6 +2280,11 @@
     setInterval(() => {
       if (dataSignature() !== BK.lastSig) snapshot('auto');
     }, 60000);
+
+    // Erststart: Tutorial zeigen
+    if (localStorage.getItem('pb.tut') !== 'done') {
+      setTimeout(() => { if ($('#sheet').hidden && $('#guestSheet').hidden) openTut(); }, 800);
+    }
 
     // Geteilter Link?
     checkIncomingShare();
