@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.7.3';
+  const APP_VERSION = '1.7.4';
   const DB_NAME = 'patchbook';
   const DB_VER = 3;
   const STORE = 'sounds';
@@ -1960,7 +1960,7 @@
     const syncDur = () => { if (audioEl.readyState >= 1) durEl.textContent = fmtS(audioEl.duration); };
     audioEl.addEventListener('loadedmetadata', syncDur);
     audioEl.addEventListener('durationchange', syncDur);
-    setInterval(syncDur, 1500);
+    setTimeout(syncDur, 250); setTimeout(syncDur, 1200);
     audioEl.addEventListener('timeupdate', () => {
       const p = audioEl.duration ? (audioEl.currentTime / audioEl.duration) : 0;
       playBar.style.width = Math.max(0, Math.min(100, p * 100)) + '%';
