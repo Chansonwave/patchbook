@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.6.0';
+  const APP_VERSION = '1.7.0';
   const DB_NAME = 'patchbook';
   const DB_VER = 3;
   const STORE = 'sounds';
@@ -166,6 +166,19 @@
 
   /* Deutsche Texte im Code → Englisch (für Toasts, Dialoge, Listen) */
   const PHRASES = {
+    'Mit Mikrofon aufnehmen': 'Record with microphone',
+    'Neu aufnehmen': 'Record again',
+    'Aufnahme verwerfen': 'Discard recording',
+    'Stop': 'Stop',
+    'Aufnahme bereit': 'Recording ready',
+    'Aufnahme gespeichert': 'Recording saved',
+    'Aufnahme entfernt': 'Recording removed',
+    'Eigene Aufnahme': 'Own recording',
+    'Kein Zugriff aufs Mikrofon': 'No access to the microphone',
+    'Mikrofon nicht verfügbar': 'Microphone not available',
+    'Aufnahme nicht möglich': 'Recording not possible',
+    'Nichts aufgenommen': 'Nothing recorded',
+    'Kein Audio hinterlegt': 'No audio saved',
     'Kein Audio-Link hinterlegt': 'No audio link saved',
     'Kein Audio-Link': 'No audio link',
     'Das ist ein Ordner-Link — bitte Datei-Link nutzen': 'That is a folder link — please use a file link',
@@ -277,7 +290,8 @@
   };
 
   function getLang() {
-    return localStorage.getItem('pb.lang') === 'en' ? 'en' : 'de';
+    const saved = localStorage.getItem('pb.lang');
+    return saved === 'de' ? 'de' : 'en';   // Standard: Englisch
   }
 
   /* t() für Schlüssel aus dem HTML, tx() für deutsche Texte im Code */
@@ -403,7 +417,7 @@
     query: '',
     openId: null,
     tab: 'library',
-    draft: { image: null, favorite: false, collectionId: '' },
+    draft: { image: null, favorite: false, collectionId: '', audioLocal: null, audioLocalSecs: 0 },
     badAudio: new Set()
   };
 
@@ -578,10 +592,10 @@
 
   function togglePlay(id) {
     const item = state.sounds.find((s) => s.id === id);
-    if (!item || !item.audio) { toast('Kein Audio-Link hinterlegt'); return; }
-    if (isFolderLink(item.audio)) { toast('Das ist ein Ordner-Link — bitte Datei-Link nutzen'); return; }
+    if (!item || (!item.audio && !item.audioLocal)) { toast('Kein Audio hinterlegt'); return; }
+    if (item.audio && !item.audioLocal && isFolderLink(item.audio)) { toast('Das ist ein Ordner-Link — bitte Datei-Link nutzen'); return; }
 
-    const url = playableUrl(item.audio);
+    const url = item.audioLocal || playableUrl(item.audio);
     if (player.id === id) {
       if (audio.paused) { audio.play().catch(onAudioError); } else { audio.pause(); }
       paintPlayState();
@@ -624,7 +638,7 @@
       );
     }
     if (state.filter === 'fav') list = list.filter((s) => s.favorite);
-    if (state.filter === 'audio') list = list.filter((s) => !!s.audio);
+    if (state.filter === 'audio') list = list.filter((s) => !!(s.audio || s.audioLocal));
     if (state.collection === 'none') list = list.filter((s) => !s.collectionId);
     else if (state.collection !== 'all') list = list.filter((s) => s.collectionId === state.collection);
 
@@ -640,7 +654,7 @@
   }
 
   function cardHTML(s) {
-    const hasAudio = !!s.audio;
+    const hasAudio = !!(s.audio || s.audioLocal);
     const playing = player.id === s.id && !audio.paused;
     const img = s.image
       ? '<img src="' + s.image + '" alt="" loading="lazy">'
@@ -751,7 +765,8 @@
   function resetForm() {
     const f = $('#form');
     f.reset();
-    state.draft = { image: null, favorite: false };
+    state.draft = { image: null, favorite: false, collectionId: '', audioLocal: null, audioLocalSecs: 0 };
+    if (window.__recAdd) window.__recAdd.reset();
     $('#photoPreview').hidden = true;
     $('#photoPreview').removeAttribute('src');
     $('#photoEmpty').hidden = false;
@@ -826,6 +841,8 @@
       notes: notes,
       collectionId: ($('#fCollection') && $('#fCollection').value) || '',
       image: state.draft.image || null,
+      audioLocal: state.draft.audioLocal || null,
+      audioLocalSecs: state.draft.audioLocalSecs || 0,
       favorite: !!state.draft.favorite,
       order: maxOrder + 1,
       createdAt: now(),
@@ -863,7 +880,7 @@
   }
 
   function detailHTML(s) {
-    const hasAudio = !!s.audio;
+    const hasAudio = !!(s.audio || s.audioLocal);
     const hero = s.image
       ? '<img src="' + s.image + '" alt="">'
       : '<svg class="noimg" viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><circle cx="8.5" cy="10.5" r="1.6"/><path d="M3 17.5l5.2-4 3.6 3 3-2.5 5.2 4.2"/></svg>';
@@ -901,7 +918,7 @@
               '</button>' +
               '<div class="bp-info">' +
                 '<div class="bp-label">Aufnahme</div>' +
-                '<div class="bp-name">' + esc(fileLabel(s.audio)) + '</div>' +
+                '<div class="bp-name">' + esc(s.audioLocal ? tx('Eigene Aufnahme') : fileLabel(s.audio)) + '</div>' +
               '</div>' +
             '</div>' +
             '<div class="bp-bar" id="dBar"><div class="bp-fill" data-fill="' + s.id + '"></div></div>' +
@@ -914,13 +931,14 @@
         '<input id="dAudio" type="url" inputmode="url" spellcheck="false" placeholder="https://www.dropbox.com/scl/fi/…" value="' + esc(s.audio) + '">' +
         '<span class="hint" id="dAudioHint"></span>' +
       '</div>' +
+      '<div class="rec-host" id="dRec"></div>' +
 
       '<div class="field" style="margin-bottom:16px">' +
         '<span class="lbl">Notiz</span>' +
         '<textarea id="dNotes" rows="3" maxlength="500" placeholder="Bank, Effekt, Einsatz …">' + esc(s.notes) + '</textarea>' +
       '</div>' +
 
-      (hasAudio ? '<div class="detail-actions"><a class="detail-link" id="dOpen" href="' + esc(playableUrl(s.audio)) + '" target="_blank" rel="noopener">' + openLabel(s.audio) + ' ↗</a></div>' : '') +
+      (s.audio ? '<div class="detail-actions"><a class="detail-link" id="dOpen" href="' + esc(playableUrl(s.audio)) + '" target="_blank" rel="noopener">' + openLabel(s.audio) + ' ↗</a></div>' : '') +
 
       '<div class="detail-actions">' +
         '<button class="btn btn-danger" id="dDel">Sound löschen</button>' +
@@ -986,6 +1004,18 @@
       const p = clamp((e.clientX - r.left) / r.width, 0, 1);
       if (isFinite(audio.duration)) audio.currentTime = p * audio.duration;
       paintProgress();
+    });
+
+    mountRecorder($('#dRec'), s.audioLocal || '', async (url, mime, secs) => {
+      const cur = get();
+      if (!cur) return;
+      cur.audioLocal = url || null;
+      cur.audioLocalSecs = secs || 0;
+      cur.updatedAt = now();
+      await dbPut(cur);
+      render();
+      openSheet(id);
+      toast(url ? 'Aufnahme gespeichert' : 'Aufnahme entfernt');
     });
 
     $('#dHero').addEventListener('click', () => $('#dPhoto').click());
@@ -1780,6 +1810,145 @@
   $('#tutClose').addEventListener('click', closeTut);
   $('#menuTutorial').addEventListener('click', () => { $('#menuSheet').hidden = true; openTut(); });
 
+
+  /* ============================================================
+     11g. MIKROFON-AUFNAHME (lokal gespeichert)
+     ============================================================ */
+  const REC_HTML =
+    '<button type="button" class="rec-btn" data-rec-start>' +
+      '<span class="rec-dot"></span><span data-rec-label>Mit Mikrofon aufnehmen</span>' +
+    '</button>' +
+    '<div class="rec-live" data-rec-live hidden>' +
+      '<span class="rec-time" data-rec-time>0:00</span>' +
+      '<div class="rec-meter"><i></i></div>' +
+      '<button type="button" class="rec-stop" data-rec-stop>Stop</button>' +
+    '</div>' +
+    '<div class="rec-play" data-rec-play hidden>' +
+      '<audio data-rec-audio controls playsinline preload="metadata"></audio>' +
+      '<button type="button" class="rec-del" data-rec-del>Aufnahme verwerfen</button>' +
+    '</div>';
+
+  function mountRecorder(host, initialUrl, onSave) {
+    if (!host) return null;
+    host.innerHTML = REC_HTML;
+    const q = (sel) => host.querySelector(sel);
+    const startBtn = q('[data-rec-start]');
+    const live = q('[data-rec-live]');
+    const play = q('[data-rec-play]');
+    const audioEl = q('[data-rec-audio]');
+    const timeEl = q('[data-rec-time]');
+    const bar = q('.rec-meter i');
+    const label = q('[data-rec-label]');
+    let mr = null, chunks = [], t0 = 0, iv = null, stream = null, actx = null;
+
+    function teardown() {
+      if (iv) { clearInterval(iv); iv = null; }
+      if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+      if (actx) { try { actx.close(); } catch (e) {} actx = null; }
+      live.hidden = true;
+      startBtn.hidden = false;
+      timeEl.textContent = '0:00';
+      if (bar) bar.style.width = '6%';
+    }
+
+    function setExisting(url) {
+      if (url) {
+        audioEl.src = url;
+        play.hidden = false;
+        label.textContent = tx('Neu aufnehmen');
+      } else {
+        audioEl.removeAttribute('src');
+        play.hidden = true;
+        label.textContent = tx('Mit Mikrofon aufnehmen');
+      }
+    }
+
+    function stopRec() {
+      if (mr && mr.state !== 'inactive') {
+        try { mr.stop(); } catch (e) { teardown(); }
+      } else {
+        teardown();
+      }
+    }
+
+    async function startRec() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('Mikrofon nicht verfügbar'); return; }
+      if (!window.MediaRecorder) { toast('Aufnahme nicht möglich'); return; }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (e) { toast('Kein Zugriff aufs Mikrofon'); return; }
+
+      let mime = '';
+      ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].some((t) => {
+        if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) { mime = t; return true; }
+        return false;
+      });
+      try {
+        mr = mime ? new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 64000 }) : new MediaRecorder(stream);
+      } catch (e) {
+        try { mr = new MediaRecorder(stream); } catch (e2) { toast('Aufnahme nicht möglich'); teardown(); return; }
+      }
+
+      chunks = [];
+      mr.ondataavailable = (ev) => { if (ev.data && ev.data.size) chunks.push(ev.data); };
+      mr.onstop = () => {
+        const type = (mr && mr.mimeType) || mime || 'audio/mp4';
+        const secs = Math.max(1, Math.round((Date.now() - t0) / 1000));
+        const blob = new Blob(chunks, { type: type });
+        mr = null;
+        teardown();
+        if (!blob.size) { toast('Nichts aufgenommen'); return; }
+        const rd = new FileReader();
+        rd.onload = () => {
+          const url = String(rd.result);
+          setExisting(url);
+          if (onSave) onSave(url, type, secs);
+        };
+        rd.readAsDataURL(blob);
+      };
+
+      // Pegelanzeige
+      try {
+        actx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = actx.createMediaStreamSource(stream);
+        const an = actx.createAnalyser();
+        an.fftSize = 512;
+        src.connect(an);
+        const buf = new Uint8Array(an.frequencyBinCount);
+        mr.__an = an; mr.__buf = buf;
+      } catch (e) { /* ohne Pegel weiter */ }
+
+      t0 = Date.now();
+      try { mr.start(); } catch (e) { toast('Aufnahme nicht möglich'); teardown(); return; }
+
+      startBtn.hidden = true;
+      play.hidden = true;
+      live.hidden = false;
+
+      iv = setInterval(() => {
+        const sec = Math.floor((Date.now() - t0) / 1000);
+        timeEl.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+        if (mr && mr.__an && bar) {
+          mr.__an.getByteFrequencyData(mr.__buf);
+          let sum = 0;
+          for (let i = 0; i < mr.__buf.length; i++) sum += mr.__buf[i];
+          const lvl = Math.min(1, (sum / mr.__buf.length) / 80);
+          bar.style.width = Math.round(6 + lvl * 94) + '%';
+        }
+        if (sec >= 120) stopRec();
+      }, 100);
+    }
+
+    startBtn.addEventListener('click', startRec);
+    q('[data-rec-stop]').addEventListener('click', stopRec);
+    q('[data-rec-del]').addEventListener('click', () => {
+      setExisting('');
+      if (onSave) onSave(null, '', 0);
+    });
+    setExisting(initialUrl || '');
+    return { reset() { teardown(); setExisting(''); }, stop: stopRec };
+  }
+
   /* ============================================================
      12. MENÜ: Backup / Einstellungen
      ============================================================ */
@@ -2078,6 +2247,11 @@
     booted = true;
     applyLang();
     fillSynthList();
+    window.__recAdd = mountRecorder($('#recAdd'), null, (url, mime, secs) => {
+      state.draft.audioLocal = url || null;
+      state.draft.audioLocalSecs = secs || 0;
+      if (url) toast('Aufnahme bereit');
+    });
     $('#sort').value = state.sort;
     $('#audio').setAttribute('playsinline', '');
 

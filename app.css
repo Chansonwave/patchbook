@@ -1048,3 +1048,49 @@ body{
   box-shadow:none;
 }
 .empty-link:active{color:var(--accent)}
+
+/* ---------------- Mikrofon-Aufnahme ---------------- */
+.rec-host{margin:-4px 0 16px}
+.rec-btn{
+  display:flex;align-items:center;gap:10px;width:100%;
+  padding:13px 14px;border-radius:12px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);
+  color:var(--ink-2);font-size:14px;font-weight:500;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+}
+.rec-btn:active{background:rgba(255,255,255,.09)}
+.rec-dot{
+  width:9px;height:9px;border-radius:50%;background:#ff5f5f;flex:0 0 auto;
+  box-shadow:0 0 0 3px rgba(255,95,95,.16);
+}
+.rec-live{
+  display:flex;align-items:center;gap:10px;
+  padding:11px 13px;border-radius:12px;
+  background:rgba(255,95,95,.10);border:1px solid rgba(255,95,95,.35);
+}
+.rec-time{
+  font-family:var(--mono);font-size:13px;color:#ffb0b0;
+  font-variant-numeric:tabular-nums;min-width:44px;
+}
+.rec-meter{
+  flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.10);overflow:hidden;
+}
+.rec-meter i{
+  display:block;height:100%;width:6%;border-radius:3px;
+  background:linear-gradient(90deg,#ff5f5f,#ff8b3d);transition:width .1s linear;
+}
+.rec-stop{
+  flex:0 0 auto;padding:8px 14px;border-radius:9px;
+  background:linear-gradient(180deg,#ffab6a,#f07f30);color:#1c0e03;
+  font-size:13px;font-weight:600;border:1px solid rgba(255,190,140,.5);
+}
+.rec-play{display:flex;flex-direction:column;gap:9px}
+.rec-play audio{width:100%;height:38px}
+.rec-del{
+  align-self:flex-start;padding:7px 10px;border-radius:9px;
+  font-size:12px;color:#ff8f8f;background:rgba(255,95,95,.08);
+  border:1px solid rgba(255,95,95,.28);
+}
+
+/* Recorder nicht von der Speicher-Leiste verdecken */
+#viewAdd form{padding-bottom:calc(var(--tab-h) + 76px + env(safe-area-inset-bottom,0px))}
