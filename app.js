@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.7.1';
+  const APP_VERSION = '1.7.3';
   const DB_NAME = 'patchbook';
   const DB_VER = 3;
   const STORE = 'sounds';
@@ -1824,9 +1824,16 @@
       '<button type="button" class="rec-stop" data-rec-stop>Stop</button>' +
     '</div>' +
     '<div class="rec-play" data-rec-play hidden>' +
-      '<audio data-rec-audio controls playsinline preload="metadata"></audio>' +
+      '<div class="rec-mini">' +
+        '<button type="button" class="rec-playbtn" data-rec-toggle aria-label="Play">' +
+          '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>' +
+        '</button>' +
+        '<div class="rec-bar"><i></i></div>' +
+        '<span class="rec-dur" data-rec-dur>0:00</span>' +
+      '</div>' +
       '<button type="button" class="rec-del" data-rec-del>Aufnahme verwerfen</button>' +
-    '</div>';
+    '</div>' +
+    '<audio data-rec-audio preload="metadata" playsinline></audio>';
 
   function mountRecorder(host, initialUrl, onSave) {
     if (!host) return null;
@@ -1852,6 +1859,9 @@
     }
 
     function setExisting(url) {
+      try { audioEl.pause(); audioEl.currentTime = 0; } catch (e) {}
+      if (playBar) playBar.style.width = '0%';
+      if (durEl) durEl.textContent = '0:00';
       if (url) {
         audioEl.src = url;
         play.hidden = false;
@@ -1938,6 +1948,38 @@
         if (sec >= 120) stopRec();
       }, 100);
     }
+
+    const toggleBtn = q('[data-rec-toggle]');
+    const playBar = q('.rec-bar i');
+    const durEl = q('[data-rec-dur]');
+    const fmtS = (v) => {
+      if (!isFinite(v) || v <= 0) return '0:00';
+      const m = Math.floor(v / 60), sec = Math.floor(v % 60);
+      return m + ':' + String(sec).padStart(2, '0');
+    };
+    const syncDur = () => { if (audioEl.readyState >= 1) durEl.textContent = fmtS(audioEl.duration); };
+    audioEl.addEventListener('loadedmetadata', syncDur);
+    audioEl.addEventListener('durationchange', syncDur);
+    setInterval(syncDur, 1500);
+    audioEl.addEventListener('timeupdate', () => {
+      const p = audioEl.duration ? (audioEl.currentTime / audioEl.duration) : 0;
+      playBar.style.width = Math.max(0, Math.min(100, p * 100)) + '%';
+    });
+    const stopPlay = () => {
+      audioEl.pause();
+      toggleBtn.classList.remove('playing');
+      toggleBtn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
+    };
+    audioEl.addEventListener('ended', () => { stopPlay(); audioEl.currentTime = 0; playBar.style.width = '0%'; });
+    toggleBtn.addEventListener('click', () => {
+      if (audioEl.paused) {
+        audioEl.play();
+        toggleBtn.classList.add('playing');
+        toggleBtn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
+      } else {
+        stopPlay();
+      }
+    });
 
     startBtn.addEventListener('click', startRec);
     q('[data-rec-stop]').addEventListener('click', stopRec);
