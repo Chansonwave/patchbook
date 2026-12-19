@@ -499,7 +499,6 @@
     if (!bar) return;
     const cols = state.collections.slice().sort((a, b) => (a.order || 0) - (b.order || 0));
     const loose = state.sounds.filter((s) => !s.collectionId).length;
-    if (!cols.length && !loose) { bar.hidden = true; bar.innerHTML = ''; return; }
     bar.hidden = false;
 
     const chip = (id, label, on) => '<button class="cchip' + (on ? ' is-on' : '') + '" data-col="' + id + '">' + esc(label) + '</button>';
