@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <title>Patchbook</title>
-<meta name="description" content="Preset-Library für Hardware-Synthesizer">
+<meta name="description" content="Preset library for hardware synthesizers">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -22,33 +22,33 @@
   <header class="topbar">
     <div class="brand"><img class="brand-mark" src="icons/mark-96.png" alt="Patchbook" width="22" height="22">PATCH<span class="brand-b">BOOK</span><em id="count" class="count">0</em></div>
     <div class="top-actions">
-      <button class="icon-btn" id="btnSearch" aria-label="Suchen">
+      <button class="icon-btn" id="btnSearch" data-i18n-aria="aria.search" aria-label="Suchen">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>
       </button>
-      <button class="icon-btn" id="btnMenu" aria-label="Menü">
+      <button class="icon-btn" id="btnMenu" data-i18n-aria="aria.menu" aria-label="Menü">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/></svg>
       </button>
     </div>
   </header>
 
   <div class="searchwrap" id="searchWrap" hidden>
-    <input id="search" type="search" inputmode="search" placeholder="Name, Synth, Preset-Nr. …" autocomplete="off" spellcheck="false">
+    <input id="search" type="search" inputmode="search" data-i18n-ph="ph.search" placeholder="Name, Synth, Preset-Nr. …" autocomplete="off" spellcheck="false">
   </div>
 
   <!-- ================= LIBRARY ================= -->
   <main class="view" id="viewLibrary">
     <div class="toolbar" id="toolbar">
       <div class="chips" id="chips">
-        <button class="chip is-on" data-filter="all">Alle</button>
-        <button class="chip" data-filter="fav">Favoriten</button>
-        <button class="chip" data-filter="audio">Mit Audio</button>
+        <button class="chip is-on" data-filter="all" data-i18n="filter.all">Alle</button>
+        <button class="chip" data-filter="fav" data-i18n="filter.fav">Favoriten</button>
+        <button class="chip" data-filter="audio" data-i18n="filter.audio">Mit Audio</button>
       </div>
-      <select id="sort" class="sortsel" aria-label="Sortierung">
-        <option value="manual">Manuell</option>
-        <option value="new">Neueste</option>
-        <option value="name">Name A–Z</option>
-        <option value="synth">Synth A–Z</option>
-        <option value="preset">Preset-Nr.</option>
+      <select id="sort" class="sortsel" data-i18n-aria="aria.sort" aria-label="Sortierung">
+        <option value="manual" data-i18n="sort.manual">Manuell</option>
+        <option value="new" data-i18n="sort.new">Neueste</option>
+        <option value="name" data-i18n="sort.name">Name A–Z</option>
+        <option value="synth" data-i18n="sort.synth">Synth A–Z</option>
+        <option value="preset" data-i18n="sort.preset">Preset-Nr.</option>
       </select>
     </div>
 
@@ -65,9 +65,10 @@
           <path d="M14 12v56M104 12v56" stroke-opacity=".35"/>
         </svg>
       </div>
-      <h2>Noch keine Sounds</h2>
-      <p>Tippe unten auf <strong>Sound hinzufügen</strong>, lade ein Foto deines Synths hoch und halte Preset-Nummer + Dropbox-Link fest.</p>
-      <button class="btn btn-primary" id="emptyAdd">Ersten Sound anlegen</button>
+      <h2 data-i18n="empty.title">Noch keine Sounds</h2>
+      <p data-i18n-html="empty.text">Tippe unten auf <strong>Sound hinzufügen</strong>, lade ein Foto deines Synths hoch und halte Preset-Nummer + Dropbox-Link fest.</p>
+      <button class="btn btn-primary" id="emptyAdd" data-i18n="empty.cta">Ersten Sound anlegen</button>
+      <p class="empty-hint" id="emptyHint" hidden></p>
     </div>
 
     <footer class="wm">
@@ -80,8 +81,8 @@
   <!-- ================= ADD / EDIT ================= -->
   <main class="view" id="viewAdd" hidden>
     <div class="viewhead">
-      <h1 id="addTitle">Sound hinzufügen</h1>
-      <p class="sub" id="addSub">Foto, Preset-Nummer und Dropbox-Link.</p>
+      <h1 id="addTitle" data-i18n="add.title">Sound hinzufügen</h1>
+      <p class="sub" id="addSub" data-i18n="add.sub">Foto, Preset-Nummer und Audio-Link.</p>
     </div>
 
     <form id="form" autocomplete="off" novalidate>
@@ -90,61 +91,61 @@
           <img id="photoPreview" alt="" hidden>
           <div class="photo-empty" id="photoEmpty">
             <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="2.5" y="4.5" width="19" height="15" rx="3"/><circle cx="8.5" cy="10" r="1.6"/><path d="M3 17l5-4.5 4 3.5 3-2.5 6 5"/></svg>
-            <span>Foto vom Synth</span>
-            <small>aus Kamera oder Mediathek</small>
+            <span data-i18n="photo.title">Foto vom Synth</span>
+            <small data-i18n="photo.sub">aus Kamera oder Mediathek</small>
           </div>
-          <span class="photo-badge" id="photoBadge" hidden>ändern</span>
+          <span class="photo-badge" id="photoBadge" hidden data-i18n="photo.change">ändern</span>
         </button>
         <input type="file" id="photoInput" accept="image/*" hidden>
         <div class="ocr" id="ocr" hidden>
-          <span class="ocr-dot"></span><span id="ocrText">Bild wird gelesen …</span>
+          <span class="ocr-dot"></span><span id="ocrText" data-i18n="ocr.reading">Bild wird gelesen …</span>
         </div>
       </div>
 
       <label class="field">
-        <span class="lbl">Name <small>frei benennbar</small></span>
-        <input name="name" id="fName" type="text" placeholder="z. B. „Warm Brass Pad“" maxlength="80">
+        <span class="lbl"><span data-i18n="lbl.name">Name</span> <small data-i18n="lbl.nameHint">frei benennbar</small></span>
+        <input name="name" id="fName" type="text" data-i18n-ph="ph.name" placeholder="z. B. „Warm Brass Pad“" maxlength="80">
       </label>
 
       <div class="row2">
         <label class="field">
-          <span class="lbl">Synthesizer</span>
+          <span class="lbl" data-i18n="lbl.synth">Synthesizer</span>
           <input name="synth" id="fSynth" type="text" placeholder="Prophet-6" list="synthList" maxlength="60">
           <datalist id="synthList"></datalist>
         </label>
         <label class="field">
-          <span class="lbl">Preset-Nr.</span>
+          <span class="lbl" data-i18n="lbl.preset">Preset-Nr.</span>
           <input name="preset" id="fPreset" type="text" inputmode="numeric" placeholder="000" maxlength="12">
         </label>
       </div>
 
       <label class="field">
-        <span class="lbl">Collection <small>optional</small></span>
-        <select name="collection" id="fCollection" class="select"><option value="">Keine</option></select>
+        <span class="lbl"><span data-i18n="lbl.collection">Collection</span> <small data-i18n="lbl.optional">optional</small></span>
+        <select name="collection" id="fCollection" class="select"><option value="" data-i18n="col.none">Keine</option></select>
       </label>
 
       <label class="field">
-        <span class="lbl">Dropbox-Link <small>Audio deiner Aufnahme</small></span>
+        <span class="lbl"><span data-i18n="lbl.audio">Audio-Link</span> <small data-i18n="lbl.audioHint">Dropbox oder Google Drive</small></span>
         <input name="audio" id="fAudio" type="url" inputmode="url" placeholder="https://www.dropbox.com/scl/fi/…" spellcheck="false">
-        <span class="hint" id="audioHint">Teile-Link einfügen – wird automatisch abspielbar gemacht.</span>
+        <span class="hint" id="audioHint" data-i18n="hint.audio">Teile-Link einfügen – wird automatisch abspielbar gemacht.</span>
       </label>
 
       <label class="field">
-        <span class="lbl">Notiz <small>optional</small></span>
-        <textarea name="notes" id="fNotes" rows="3" maxlength="500" placeholder="Bank, Effekt, Einsatz …"></textarea>
+        <span class="lbl"><span data-i18n="lbl.notes">Notiz</span> <small data-i18n="lbl.optional">optional</small></span>
+        <textarea name="notes" id="fNotes" rows="3" maxlength="500" data-i18n-ph="ph.notes" placeholder="Bank, Effekt, Einsatz …"></textarea>
       </label>
 
       <button type="button" class="favrow" id="favToggle" aria-pressed="false">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3.6l2.6 5.4 5.9.8-4.3 4.1 1.1 5.8L12 17l-5.3 2.7L7.8 14 3.5 9.8l5.9-.8z"/></svg>
-        <span>Als Favorit markieren</span>
+        <span data-i18n="fav.mark">Als Favorit markieren</span>
         <span class="switch" aria-hidden="true"></span>
       </button>
 
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary" id="btnSave">Speichern</button>
-        <button type="button" class="btn btn-ghost" id="btnReset">Felder leeren</button>
+        <button type="submit" class="btn btn-primary" id="btnSave" data-i18n="btn.save">Speichern</button>
+        <button type="button" class="btn btn-ghost" id="btnReset" data-i18n="btn.clear">Felder leeren</button>
       </div>
-      <div class="saved-note">Alles wird automatisch lokal gespeichert.</div>
+      <div class="saved-note" data-i18n="note.autosave">Alles wird automatisch lokal gespeichert.</div>
     </form>
   </main>
 
@@ -152,11 +153,11 @@
   <nav class="tabbar" id="tabbar">
     <button class="tab" data-tab="library" aria-current="page">
       <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 015.5 4H9l1.5 2h8A1.5 1.5 0 0120 7.5v11A1.5 1.5 0 0118.5 20h-13A1.5 1.5 0 014 18.5z"/></svg>
-      <span>My Sounds</span>
+      <span data-i18n="tab.library">My Sounds</span>
     </button>
     <button class="tab tab-add" data-tab="add">
       <span class="plus">+</span>
-      <span>Sound hinzufügen</span>
+      <span data-i18n="tab.add">Sound hinzufügen</span>
     </button>
   </nav>
 
@@ -174,71 +175,84 @@
   <div class="sheet-grab"></div>
   <div class="menu-list">
     <button class="menu-item" id="menuCollections">
-      <span>Collections verwalten<small>anlegen, umbenennen, löschen</small></span>
+      <span><span data-i18n="menu.collections">Collections verwalten</span><small data-i18n="menu.collectionsSub">anlegen, umbenennen, löschen</small></span>
     </button>
     <button class="menu-item" id="menuShare">
-      <span>Patches teilen<small>Link erzeugen — für alle, eine Collection oder einen Synth</small></span>
+      <span><span data-i18n="menu.share">Patches teilen</span><small data-i18n="menu.shareSub">Link erzeugen — für alle, eine Collection oder einen Synth</small></span>
     </button>
     <button class="menu-item" id="menuBackups">
-      <span>Automatische Sicherungen<small id="bkInfo">Letzte Sicherung …</small></span>
+      <span><span data-i18n="menu.backups">Automatische Sicherungen</span><small id="bkInfo" data-i18n="menu.backupsSub">Letzte Sicherung …</small></span>
     </button>
     <button class="menu-item" id="menuExport">
-      <span>Backup exportieren<small>alle Sounds + Bilder als .json</small></span>
+      <span><span data-i18n="menu.export">Backup exportieren</span><small data-i18n="menu.exportSub">alle Sounds + Bilder als .json</small></span>
+    </button>
+    <button class="menu-item" id="menuExportClip">
+      <span><span data-i18n="menu.clipOut">Backup in Zwischenablage</span><small data-i18n="menu.clipOutSub">für den Wechsel zwischen Safari und Home-Screen-App</small></span>
     </button>
     <button class="menu-item" id="menuImport">
-      <span>Backup importieren<small>Zusammenführen mit bestehender Library</small></span>
+      <span><span data-i18n="menu.import">Backup importieren</span><small data-i18n="menu.importSub">Zusammenführen mit bestehender Library</small></span>
+    </button>
+    <button class="menu-item" id="menuClipIn">
+      <span><span data-i18n="menu.clipIn">Aus Zwischenablage importieren</span><small data-i18n="menu.clipInSub">Backup oder geteilten Link einfügen</small></span>
     </button>
     <label class="menu-item menu-item-static">
-      <span>Bild automatisch auslesen<small>Preset-Nr. &amp; Synth per Texterkennung</small></span>
+      <span><span data-i18n="menu.ocr">Bild automatisch auslesen</span><small data-i18n="menu.ocrSub">Preset-Nr. &amp; Synth per Texterkennung</small></span>
       <input type="checkbox" id="menuOcr" class="switch-input">
     </label>
-    <div class="menu-item menu-item-static menu-info">
-      <span>Speicher<small id="storageInfo">…</small></span>
+    <div class="menu-item menu-item-static menu-lang">
+      <span><span data-i18n="menu.lang">Sprache</span><small data-i18n="menu.langSub">Language of the app</small></span>
+      <div class="lang-switch" id="langSwitch">
+        <button data-lang="de">DE</button>
+        <button data-lang="en">EN</button>
+      </div>
     </div>
     <div class="menu-item menu-item-static menu-info">
-      <span>Version<small id="verInfo">…</small></span>
+      <span><span data-i18n="menu.storage">Speicher</span><small id="storageInfo">…</small></span>
+    </div>
+    <div class="menu-item menu-item-static menu-info">
+      <span><span data-i18n="menu.version">Version</span><small id="verInfo">…</small></span>
     </div>
   </div>
   <input type="file" id="importInput" accept="application/json,.json" hidden>
-  <button class="btn btn-ghost menu-close" id="menuClose">Schließen</button>
+  <button class="btn btn-ghost menu-close" id="menuClose" data-i18n="btn.close">Schließen</button>
 </section>
 
 <!-- ================= COLLECTIONS SHEET ================= -->
 <section class="sheet sheet-sm" id="colSheet" hidden aria-modal="true" role="dialog">
   <div class="sheet-grab"></div>
   <div class="sheet-topbar">
-    <span class="sheet-title">Collections</span>
-    <button class="sheet-done" data-close-sheet>Fertig</button>
+    <span class="sheet-title" data-i18n="col.title">Collections</span>
+    <button class="sheet-done" data-close-sheet data-i18n="btn.done">Fertig</button>
   </div>
   <div class="col-list" id="colList"></div>
   <div class="col-new">
-    <input id="colName" type="text" placeholder="Neue Collection …" maxlength="40" autocomplete="off" spellcheck="false">
-    <button class="btn btn-primary" id="colCreate">Anlegen</button>
+    <input id="colName" type="text" data-i18n-ph="col.newPh" placeholder="Neue Collection …" maxlength="40" autocomplete="off" spellcheck="false">
+    <button class="btn btn-primary" id="colCreate" data-i18n="col.create">Anlegen</button>
   </div>
-  <button class="btn btn-ghost menu-close" data-close-sheet>Schließen</button>
+  <button class="btn btn-ghost menu-close" data-close-sheet data-i18n="btn.close">Schließen</button>
 </section>
 
 <!-- ================= CROP SHEET ================= -->
 <section class="sheet sheet-sm crop-sheet" id="cropSheet" hidden aria-modal="true" role="dialog">
   <div class="sheet-topbar">
-    <span class="sheet-title">Bildausschnitt</span>
-    <button class="sheet-done" id="cropApply">Übernehmen</button>
+    <span class="sheet-title" data-i18n="crop.title">Bildausschnitt</span>
+    <button class="sheet-done" id="cropApply" data-i18n="crop.apply">Übernehmen</button>
   </div>
   <div class="crop-frame" id="cropFrame">
     <img id="cropImg" alt="">
     <div class="crop-grid" aria-hidden="true"></div>
   </div>
-  <p class="crop-hint">Ziehen zum Verschieben · zwei Finger zum Zoomen</p>
+  <p class="crop-hint" data-i18n="crop.hint">Ziehen zum Verschieben · zwei Finger zum Zoomen</p>
   <div class="crop-aspects" id="cropAspects">
     <button class="cchip is-on" data-aspect="1.6">16:10</button>
     <button class="cchip" data-aspect="1">1:1</button>
     <button class="cchip" data-aspect="1.3333">4:3</button>
-    <button class="cchip" data-aspect="0.6667">Hoch 2:3</button>
+    <button class="cchip" data-aspect="0.6667" data-i18n="crop.portrait">Hoch 2:3</button>
   </div>
   <input type="range" id="cropZoom" class="crop-zoom" min="1" max="6" step="0.01" value="1" aria-label="Zoom">
   <div class="crop-actions">
-    <button class="btn btn-ghost" id="cropReset">Zurücksetzen</button>
-    <button class="btn btn-ghost" id="cropCancel">Abbrechen</button>
+    <button class="btn btn-ghost" id="cropReset" data-i18n="crop.reset">Zurücksetzen</button>
+    <button class="btn btn-ghost" id="cropCancel" data-i18n="crop.cancel">Abbrechen</button>
   </div>
 </section>
 
@@ -246,34 +260,34 @@
 <section class="sheet sheet-sm" id="bkSheet" hidden aria-modal="true" role="dialog">
   <div class="sheet-grab"></div>
   <div class="sheet-topbar">
-    <span class="sheet-title">Sicherungen</span>
-    <button class="sheet-done" data-close-sheet>Fertig</button>
+    <span class="sheet-title" data-i18n="bk.title">Sicherungen</span>
+    <button class="sheet-done" data-close-sheet data-i18n="btn.done">Fertig</button>
   </div>
-  <p class="share-sub">Patchbook sichert automatisch nach jeder Änderung (kurz verzögert) und prüft zusätzlich jede Minute. Die letzten 3 Stände bleiben erhalten.</p>
+  <p class="share-sub" data-i18n="bk.sub">Patchbook sichert automatisch nach jeder Änderung (kurz verzögert) und prüft zusätzlich jede Minute. Die letzten 3 Stände bleiben erhalten.</p>
   <div class="bk-list" id="bkList"></div>
-  <button class="btn btn-ghost" id="bkClear">Alle Sicherungen löschen</button>
+  <button class="btn btn-ghost" id="bkClear" data-i18n="bk.clear">Alle Sicherungen löschen</button>
 </section>
 
 <!-- ================= TEILEN ================= -->
 <section class="sheet sheet-sm" id="shareSheet" hidden aria-modal="true" role="dialog">
   <div class="sheet-grab"></div>
   <div class="sheet-topbar">
-    <span class="sheet-title">Teilen</span>
-    <button class="sheet-done" data-close-sheet>Fertig</button>
+    <span class="sheet-title" data-i18n="share.title">Teilen</span>
+    <button class="sheet-done" data-close-sheet data-i18n="btn.done">Fertig</button>
   </div>
-  <p class="share-sub">Was soll in den Link? Preset-Namen, Nummern, Audio-Links und Collections sind immer dabei.</p>
+  <p class="share-sub" data-i18n="share.sub">Was soll in den Link? Preset-Namen, Nummern, Audio-Links und Collections sind immer dabei.</p>
   <div class="chips share-scope" id="shareScope"></div>
   <p class="share-count" id="shareCount">—</p>
   <label class="menu-item menu-item-static share-photos">
-    <span>Fotos mitsenden<small>macht den Link deutlich größer</small></span>
+    <span><span data-i18n="share.photos">Fotos mitsenden</span><small data-i18n="share.photosSub">macht den Link deutlich größer</small></span>
     <input type="checkbox" id="sharePhotos" class="switch-input">
   </label>
-  <button class="btn btn-primary" id="shareMake">Link erzeugen</button>
+  <button class="btn btn-primary" id="shareMake" data-i18n="share.make">Link erzeugen</button>
   <div id="shareOut" hidden>
     <textarea id="shareUrl" readonly rows="3" spellcheck="false"></textarea>
     <div class="crop-actions share-actions">
-      <button class="btn btn-ghost" id="shareCopy">Kopieren</button>
-      <button class="btn btn-primary" id="shareSend">Teilen</button>
+      <button class="btn btn-ghost" id="shareCopy" data-i18n="share.copy">Kopieren</button>
+      <button class="btn btn-primary" id="shareSend" data-i18n="share.send">Teilen</button>
     </div>
     <p class="hint" id="shareHint"></p>
   </div>
@@ -283,8 +297,8 @@
 <section class="sheet" id="guestSheet" hidden aria-modal="true" role="dialog">
   <div class="sheet-grab"></div>
   <div class="sheet-topbar">
-    <span class="sheet-title">Geteilt</span>
-    <button class="sheet-done" data-close-sheet>Schließen</button>
+    <span class="sheet-title" data-i18n="guest.title">Geteilt</span>
+    <button class="sheet-done" data-close-sheet data-i18n="btn.close">Schließen</button>
   </div>
   <div id="guestBody"></div>
 </section>

@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.3.3';
+  const APP_VERSION = '1.4.0';
   const DB_NAME = 'patchbook';
   const DB_VER = 3;
   const STORE = 'sounds';
@@ -32,11 +32,269 @@
   let toastTimer = null;
   function toast(msg) {
     const el = $('#toast');
-    el.textContent = msg;
+    el.textContent = tx(msg);
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
   }
+
+  /* ============================================================
+     0. SPRACHE (DE / EN)
+     ============================================================ */
+  const I18N = {
+    de: {
+      'aria.search': 'Suchen', 'aria.menu': 'Menü', 'aria.sort': 'Sortierung',
+      'ph.search': 'Name, Synth, Preset-Nr. …',
+      'filter.all': 'Alle', 'filter.fav': 'Favoriten', 'filter.audio': 'Mit Audio',
+      'sort.manual': 'Manuell', 'sort.new': 'Neueste', 'sort.name': 'Name A–Z', 'sort.synth': 'Synth A–Z', 'sort.preset': 'Preset-Nr.',
+      'empty.title': 'Noch keine Sounds',
+      'empty.text': 'Tippe unten auf <strong>Sound hinzufügen</strong>, lade ein Foto deines Synths hoch und halte Preset-Nummer + Audio-Link fest.',
+      'empty.cta': 'Ersten Sound anlegen',
+      'add.title': 'Sound hinzufügen', 'add.sub': 'Foto, Preset-Nummer und Audio-Link.',
+      'photo.title': 'Foto vom Synth', 'photo.sub': 'aus Kamera oder Mediathek', 'photo.change': 'ändern',
+      'lbl.name': 'Name', 'lbl.nameHint': 'frei benennbar', 'lbl.synth': 'Synthesizer', 'lbl.preset': 'Preset-Nr.',
+      'lbl.collection': 'Collection', 'lbl.optional': 'optional', 'col.none': 'Keine',
+      'lbl.audio': 'Audio-Link', 'lbl.audioHint': 'Dropbox oder Google Drive',
+      'hint.audio': 'Teile-Link einfügen – wird automatisch abspielbar gemacht.',
+      'ph.name': 'z. B. „Warm Brass Pad“', 'ph.notes': 'Bank, Effekt, Einsatz …',
+      'lbl.notes': 'Notiz', 'fav.mark': 'Als Favorit markieren',
+      'btn.save': 'Speichern', 'btn.clear': 'Felder leeren', 'btn.close': 'Schließen', 'btn.done': 'Fertig',
+      'note.autosave': 'Alles wird automatisch lokal gespeichert.',
+      'tab.library': 'My Sounds', 'tab.add': 'Sound hinzufügen',
+      'menu.collections': 'Collections verwalten', 'menu.collectionsSub': 'anlegen, umbenennen, löschen',
+      'menu.share': 'Patches teilen', 'menu.shareSub': 'Link erzeugen — für alle, eine Collection oder einen Synth',
+      'menu.backups': 'Automatische Sicherungen', 'menu.backupsSub': 'Letzte Sicherung …',
+      'menu.export': 'Backup exportieren', 'menu.exportSub': 'alle Sounds + Bilder als .json',
+      'menu.clipOut': 'Backup in Zwischenablage', 'menu.clipOutSub': 'für den Wechsel zwischen Safari und Home-Screen-App',
+      'menu.import': 'Backup importieren', 'menu.importSub': 'Zusammenführen mit bestehender Library',
+      'menu.clipIn': 'Aus Zwischenablage importieren', 'menu.clipInSub': 'Backup oder geteilten Link einfügen',
+      'menu.ocr': 'Bild automatisch auslesen', 'menu.ocrSub': 'Preset-Nr. & Synth per Texterkennung',
+      'menu.lang': 'Sprache', 'menu.langSub': 'Language of the app',
+      'menu.storage': 'Speicher', 'menu.version': 'Version',
+      'col.title': 'Collections', 'col.newPh': 'Neue Collection …', 'col.create': 'Anlegen',
+      'crop.title': 'Bildausschnitt', 'crop.apply': 'Übernehmen',
+      'crop.hint': 'Ziehen zum Verschieben · zwei Finger zum Zoomen',
+      'crop.portrait': 'Hoch 2:3', 'crop.reset': 'Zurücksetzen', 'crop.cancel': 'Abbrechen',
+      'bk.title': 'Sicherungen',
+      'bk.sub': 'Patchbook sichert automatisch nach jeder Änderung (kurz verzögert) und prüft zusätzlich jede Minute. Die letzten 3 Stände bleiben erhalten.',
+      'bk.clear': 'Alle Sicherungen löschen',
+      'share.title': 'Teilen', 'share.sub': 'Was soll in den Link? Preset-Namen, Nummern, Audio-Links und Collections sind immer dabei.',
+      'share.photos': 'Fotos mitsenden', 'share.photosSub': 'macht den Link deutlich größer',
+      'share.make': 'Link erzeugen', 'share.copy': 'Kopieren', 'share.send': 'Teilen',
+      'guest.title': 'Geteilt', 'ocr.reading': 'Bild wird gelesen …',
+      'save': 'Speichern', 'saved': 'Gespeichert'
+    },
+    en: {
+      'aria.search': 'Search', 'aria.menu': 'Menu', 'aria.sort': 'Sort order',
+      'ph.search': 'Name, synth, preset no. …',
+      'filter.all': 'All', 'filter.fav': 'Favourites', 'filter.audio': 'With audio',
+      'sort.manual': 'Manual', 'sort.new': 'Newest', 'sort.name': 'Name A–Z', 'sort.synth': 'Synth A–Z', 'sort.preset': 'Preset no.',
+      'empty.title': 'No sounds yet',
+      'empty.text': 'Tap <strong>Add sound</strong> below, upload a photo of your synth and keep the preset number + audio link.',
+      'empty.cta': 'Create first sound',
+      'add.title': 'Add sound', 'add.sub': 'Photo, preset number and audio link.',
+      'photo.title': 'Photo of the synth', 'photo.sub': 'camera or library', 'photo.change': 'change',
+      'lbl.name': 'Name', 'lbl.nameHint': 'free choice', 'lbl.synth': 'Synthesizer', 'lbl.preset': 'Preset no.',
+      'lbl.collection': 'Collection', 'lbl.optional': 'optional', 'col.none': 'None',
+      'lbl.audio': 'Audio link', 'lbl.audioHint': 'Dropbox or Google Drive',
+      'hint.audio': 'Paste a share link — it is made playable automatically.',
+      'ph.name': 'e.g. “Warm Brass Pad”', 'ph.notes': 'Bank, effect, use case …',
+      'lbl.notes': 'Note', 'fav.mark': 'Mark as favourite',
+      'btn.save': 'Save', 'btn.clear': 'Clear fields', 'btn.close': 'Close', 'btn.done': 'Done',
+      'note.autosave': 'Everything is saved locally and automatically.',
+      'tab.library': 'My Sounds', 'tab.add': 'Add sound',
+      'menu.collections': 'Manage collections', 'menu.collectionsSub': 'create, rename, delete',
+      'menu.share': 'Share patches', 'menu.shareSub': 'create a link — all, one collection or one synth',
+      'menu.backups': 'Automatic backups', 'menu.backupsSub': 'Last backup …',
+      'menu.export': 'Export backup', 'menu.exportSub': 'all sounds + photos as .json',
+      'menu.clipOut': 'Backup to clipboard', 'menu.clipOutSub': 'for moving between Safari and the home-screen app',
+      'menu.import': 'Import backup', 'menu.importSub': 'merge into the existing library',
+      'menu.clipIn': 'Import from clipboard', 'menu.clipInSub': 'paste a backup or a shared link',
+      'menu.ocr': 'Read image automatically', 'menu.ocrSub': 'preset no. & synth via text recognition',
+      'menu.lang': 'Language', 'menu.langSub': 'Sprache der App',
+      'menu.storage': 'Storage', 'menu.version': 'Version',
+      'col.title': 'Collections', 'col.newPh': 'New collection …', 'col.create': 'Create',
+      'crop.title': 'Crop image', 'crop.apply': 'Apply',
+      'crop.hint': 'Drag to move · pinch to zoom',
+      'crop.portrait': 'Portrait 2:3', 'crop.reset': 'Reset', 'crop.cancel': 'Cancel',
+      'bk.title': 'Backups',
+      'bk.sub': 'Patchbook saves automatically after every change (slightly delayed) and also checks once a minute. The last 3 states are kept.',
+      'bk.clear': 'Delete all backups',
+      'share.title': 'Share', 'share.sub': 'What goes into the link? Preset names, numbers, audio links and collections are always included.',
+      'share.photos': 'Include photos', 'share.photosSub': 'makes the link much bigger',
+      'share.make': 'Create link', 'share.copy': 'Copy', 'share.send': 'Share',
+      'guest.title': 'Shared', 'ocr.reading': 'Reading image …',
+      'save': 'Save', 'saved': 'Saved'
+    }
+  };
+
+  /* Deutsche Texte im Code → Englisch (für Toasts, Dialoge, Listen) */
+  const PHRASES = {
+    'Kein Audio-Link hinterlegt': 'No audio link saved',
+    'Kein Audio-Link': 'No audio link',
+    'Das ist ein Ordner-Link — bitte Datei-Link nutzen': 'That is a folder link — please use a file link',
+    'Audio nicht abspielbar — Link prüfen oder in Dropbox öffnen': 'Audio cannot be played — check the link',
+    'Teile-Link einfügen – wird automatisch abspielbar gemacht.': 'Paste a share link — it is made playable automatically.',
+    'Das ist ein Ordner-Link. Öffne die Datei in Dropbox und nutze „Link kopieren“.': 'That is a folder link. Open the file and use “Copy link”.',
+    'Dropbox erkannt – wird beim Abspielen auf Direkt-Link umgestellt.': 'Dropbox detected — converted to a direct link on playback.',
+    'Google Drive erkannt – wird beim Abspielen auf Direkt-Link umgestellt.': 'Google Drive detected — converted to a direct link on playback.',
+    'Direkter Audio-Link (mp3/m4a/wav).': 'Direct audio link (mp3/m4a/wav).',
+    'Direkter Audio-Link.': 'Direct audio link.',
+    'Leer lassen, wenn keine Aufnahme existiert.': 'Leave empty if there is no recording.',
+    'Ordner-Link – nicht abspielbar. Bitte Datei-Link nutzen.': 'Folder link — not playable. Please use a file link.',
+    'Felder geleert': 'Fields cleared',
+    'Bitte mindestens Name, Synth oder Preset-Nr. angeben': 'Please enter at least a name, synth or preset no.',
+    'Gespeichert': 'Saved',
+    'Speichern fehlgeschlagen': 'Saving failed',
+    'Foto aktualisiert': 'Photo updated',
+    'Collection geändert': 'Collection changed',
+    'Aus Collection entfernt': 'Removed from collection',
+    'Gelöscht': 'Deleted',
+    'Ende erreicht': 'Already at the end',
+    'Nach oben verschoben': 'Moved up',
+    'Nach unten verschoben': 'Moved down',
+    'Bild nicht lesbar': 'Image cannot be read',
+    'Zuschneiden fehlgeschlagen': 'Cropping failed',
+    'Sicherung unlesbar': 'Backup cannot be read',
+    'Stand wiederhergestellt': 'State restored',
+    'Alle Sicherungen löschen?': 'Delete all backups?',
+    'Sicherungen gelöscht': 'Backups deleted',
+    'Link kopiert': 'Link copied',
+    'Kopieren nicht möglich — Text manuell markieren': 'Cannot copy — select the text manually',
+    'Nichts ausgewählt': 'Nothing selected',
+    'Geteilter Link enthält keine Patches': 'The shared link contains no patches',
+    'Geteilter Link ist unlesbar oder beschädigt': 'The shared link is unreadable or damaged',
+    'Auto-Erkennung an': 'Auto-scan on',
+    'Auto-Erkennung aus': 'Auto-scan off',
+    'Backup geteilt': 'Backup shared',
+    'Export abgebrochen': 'Export cancelled',
+    'Backup exportiert': 'Backup exported',
+    'Backup kopiert': 'Backup copied',
+    'Zwischenablage ist leer': 'Clipboard is empty',
+    'Kein gültiges Backup in der Zwischenablage': 'No valid backup in the clipboard',
+    'Import fehlgeschlagen — Datei prüfen': 'Import failed — check the file',
+    'Bitte einen Namen eingeben': 'Please enter a name',
+    'Umbenannt': 'Renamed',
+    'Collection gelöscht': 'Collection deleted',
+    'Lokaler Speicher nicht verfügbar': 'Local storage not available',
+    'Sound': 'Sound',
+    'Ohne Namen': 'Untitled',
+    'kein Audio': 'no audio',
+    'nicht abspielbar — in Dropbox öffnen ↗': 'not playable — open in cloud ↗',
+    'Audio': 'Audio',
+    'Preset': 'Preset',
+    'Name': 'Name',
+    'Synth': 'Synth',
+    'Preset-Nr.': 'Preset no.',
+    'Collection': 'Collection',
+    'Keine Collection': 'No collection',
+    'Aufnahme': 'Recording',
+    'Kein Audio-Link hinterlegt': 'No audio link saved',
+    'Dropbox-Link': 'Audio link',
+    'Notiz': 'Note',
+    '↑ Nach oben': '↑ Move up',
+    '↓ Nach unten': '↓ Move down',
+    'Audio öffnen': 'Open audio',
+    'In Dropbox öffnen': 'Open in Dropbox',
+    'In Google Drive öffnen': 'Open in Google Drive',
+    'Sound löschen': 'Delete sound',
+    'Fertig': 'Done',
+    'Änderungen werden automatisch gespeichert': 'Changes are saved automatically',
+    'Alle Sounds': 'All sounds',
+    'Ohne Collection': 'No collection',
+    '+ Collection': '+ Collection',
+    'Keine Collection — lege unten die erste an.': 'No collection yet — create the first one below.',
+    'Lade …': 'Loading …',
+    'Noch keine Sicherung. Sobald du etwas speicherst, legt Patchbook automatisch Stände an.': 'No backup yet. As soon as you save something, Patchbook creates states automatically.',
+    'Laden': 'Restore',
+    'Gast-Ansicht': 'Guest view',
+    'Ausgewählte übernehmen': 'Import selected',
+    'Geteilte Patches': 'Shared patches',
+    'Patch': 'Patch',
+    'Patches': 'Patches',
+    'übernommen': 'imported',
+    'neu': 'new',
+    'aktualisiert': 'updated',
+    'Nichts gefunden': 'Nothing found',
+    'Andere Suche oder Filter probieren.': 'Try another search or filter.',
+    'Collection „{name}“ angelegt': 'Collection “{name}” created',
+    'Collection „{name}“ löschen?': 'Delete collection “{name}”?',
+    '{n} Sound(s) bleiben erhalten und rutschen in „Ohne Collection“.': '{n} sound(s) are kept and move to “No collection”.',
+    '{n} Patch(es) übernommen': '{n} patch(es) imported',
+    'Import: {a} neu, {u} aktualisiert': 'Import: {a} new, {u} updated',
+    '„{name}“ wirklich löschen?': 'Really delete “{name}”?',
+    'Stand vom {d} wiederherstellen?\nDer jetzige Stand wird vorher gesichert.': 'Restore the state from {d}?\nThe current state is backed up first.',
+    '{n} Sounds ausgewählt': '{n} sounds selected',
+    'keine Sounds in dieser Auswahl': 'no sounds in this selection',
+    '{n} Sounds · {k} KB Link': '{n} sounds · {k} KB link',
+    ' · mit Fotos': ' · with photos',
+    ' · ohne Fotos': ' · without photos',
+    'Der Link ist sehr lang ({k} KB) — manche Messenger kürzen ihn. Tipp: Fotos ausschalten oder weniger Sounds wählen.': 'The link is very long ({k} KB) — some messengers truncate it. Tip: turn off photos or select fewer sounds.',
+    '{n} Patches geteilt': '{n} patches shared',
+    'Nichts wird gespeichert, bis du es übernimmst.': 'Nothing is saved until you import it.',
+    'Diese Home-Screen-App hat einen eigenen Speicher. Wenn du Patchbook vorher in Safari benutzt hast: dort ⋯ → Backup in Zwischenablage, hier → Aus Zwischenablage importieren.': 'This home-screen app has its own storage. If you used Patchbook in Safari before: there ⋯ → Backup to clipboard, here → Import from clipboard.',
+    'Kopieren nicht möglich': 'Cannot copy',
+    '{n} Sounds · {m} MB belegt · lokal auf dem Gerät': '{n} sounds · {m} MB used · stored on this device',
+    '{n} Sounds · lokal auf dem Gerät': '{n} sounds · stored on this device',
+    'Text hier einfügen:': 'paste text here:',
+    'Alle Bilder werden mitkopiert.': 'All photos are included.'
+  };
+
+  function getLang() {
+    return localStorage.getItem('pb.lang') === 'en' ? 'en' : 'de';
+  }
+
+  /* t() für Schlüssel aus dem HTML, tx() für deutsche Texte im Code */
+  function t(key) {
+    const L = getLang();
+    const dict = I18N[L] || I18N.de;
+    return dict[key] != null ? dict[key] : (I18N.de[key] != null ? I18N.de[key] : key);
+  }
+  function tx(str, vars) {
+    let out = String(str);
+    if (getLang() === 'en') out = PHRASES[out] != null ? PHRASES[out] : out;
+    if (vars) for (const k in vars) out = out.split('{' + k + '}').join(vars[k]);
+    return out;
+  }
+
+  function applyLang() {
+    const L = getLang();
+    document.documentElement.lang = L;
+    $$('[data-i18n]').forEach((el) => { el.textContent = t(el.getAttribute('data-i18n')); });
+    $$('[data-i18n-html]').forEach((el) => { el.innerHTML = t(el.getAttribute('data-i18n-html')); });
+    $$('[data-i18n-ph]').forEach((el) => { el.setAttribute('placeholder', t(el.getAttribute('data-i18n-ph'))); });
+    $$('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria'))); });
+    $$('#langSwitch button').forEach((b) => b.classList.toggle('is-on', b.getAttribute('data-lang') === L));
+  }
+
+  function setLang(code) {
+    localStorage.setItem('pb.lang', code === 'en' ? 'en' : 'de');
+    applyLang();
+    render();
+    paintBackupInfo();
+    localizeDom(document.body);
+    toast(code === 'en' ? 'Language: English' : 'Sprache: Deutsch');
+  }
+
+  /* Übersetzt deutsche Texte, die dynamisch ins DOM geschrieben werden */
+  function localizeDom(root) {
+    if (getLang() !== 'en' || !root) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const n of nodes) {
+      const raw = n.nodeValue;
+      const key = raw.trim();
+      if (key && PHRASES[key]) n.nodeValue = raw.replace(key, PHRASES[key]);
+    }
+    root.querySelectorAll('[placeholder],[aria-label],[title]').forEach((el) => {
+      ['placeholder', 'aria-label', 'title'].forEach((a) => {
+        const v = el.getAttribute(a);
+        if (v && PHRASES[v.trim()]) el.setAttribute(a, PHRASES[v.trim()]);
+      });
+    });
+  }
+
 
   /* ============================================================
      1. STORAGE  (IndexedDB — überlebt Updates & Neustarts)
@@ -130,20 +388,46 @@
       u.searchParams.set('dl', '1');
       return 'https://dl.dropboxusercontent.com' + u.pathname + (u.search ? '?' + u.searchParams.toString() : '');
     }
-    // Dropbox-Shortlinks (db.tt) etc. unverändert
+    // Google Drive: Freigabe-Link → direkter Audio-Stream
+    if (host === 'drive.google.com' || host === 'docs.google.com' || host === 'drive.usercontent.google.com') {
+      const id = driveId(u);
+      if (id) return 'https://drive.usercontent.google.com/download?id=' + id + '&export=download';
+      return s;
+    }
     return s;
   }
 
   function isFolderLink(raw) {
-    return /dropbox\.com\/(scl\/)?fo\//i.test(String(raw || '')) || /dropbox\.com\/sh\//i.test(String(raw || ''));
+    const v = String(raw || '');
+    return /dropbox\.com\/(scl\/)?fo\//i.test(v) || /dropbox\.com\/sh\//i.test(v) ||
+      /drive\.google\.com\/drive\/(u\/\d+\/)?folders\//i.test(v);
+  }
+
+  function driveId(u) {
+    const m = u.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]{10,})/) || u.pathname.match(/\/d\/([a-zA-Z0-9_-]{10,})/);
+    if (m) return m[1];
+    const q = u.searchParams.get('id');
+    return q && /^[a-zA-Z0-9_-]{10,}$/.test(q) ? q : '';
+  }
+
+  function isDrive(url) { return /drive\.google\.com|docs\.google\.com/i.test(String(url || '')); }
+  function isDropbox(url) { return /dropbox\.com/i.test(String(url || '')); }
+
+  function openLabel(url) {
+    if (isDrive(url)) return tx('In Google Drive öffnen');
+    if (isDropbox(url)) return tx('In Dropbox öffnen');
+    return tx('Audio öffnen');
   }
 
   function fileLabel(url) {
     try {
-      const u = new URL(playableUrl(url) || url);
-      const last = decodeURIComponent(u.pathname.split('/').filter(Boolean).pop() || 'Audio');
-      return last.replace(/\.[a-z0-9]{2,5}$/i, '');
-    } catch (e) { return 'Audio'; }
+      const u = new URL(/^https?:\/\//i.test(url) ? url : 'https://' + url);
+      const segs = u.pathname.split('/').filter(Boolean);
+      let last = decodeURIComponent(segs.pop() || '');
+      if (!last || /^(view|download|preview)$/i.test(last)) last = '';
+      if (!last) return isDrive(url) ? 'Google Drive' : (isDropbox(url) ? 'Dropbox' : tx('Audio'));
+      return last.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[-_]+/g, ' ');
+    } catch (e) { return tx('Audio'); }
   }
 
   /* ============================================================
@@ -501,7 +785,7 @@
   function collectionOptions(selected) {
     const cols = state.collections.slice().sort((a, b) => (a.order || 0) - (b.order || 0));
     const sel = selected || '';
-    let o = '<option value=""' + (sel ? '' : ' selected') + '>Keine Collection</option>';
+    let o = '<option value=""' + (sel ? '' : ' selected') + '>' + esc(tx('Keine Collection')) + '</option>';
     o += cols.map((c) => '<option value="' + c.id + '"' + (sel === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('');
     return o;
   }
@@ -526,7 +810,7 @@
 
   function fillCollectionSelects() {
     const cols = state.collections.slice().sort((a, b) => (a.order || 0) - (b.order || 0));
-    const opts = '<option value="">Keine</option>' + cols.map((c) => '<option value="' + c.id + '">' + esc(c.name) + '</option>').join('');
+    const opts = '<option value="">' + esc(t('col.none')) + '</option>' + cols.map((c) => '<option value="' + c.id + '">' + esc(c.name) + '</option>').join('');
     const fs = $('#fCollection');
     if (fs) {
       const cur = fs.value;
@@ -547,9 +831,11 @@
     $('#toolbar').style.display = showEmpty ? 'none' : '';
     if (showEmpty) box.innerHTML = '';
     else if (!list.length) {
-      box.innerHTML = '<div class="empty" style="padding-top:40px"><h2>Nichts gefunden</h2><p>Andere Suche oder Filter probieren.</p></div>';
+      box.innerHTML = '<div class="empty" style="padding-top:40px"><h2>' + tx('Nichts gefunden') + '</h2><p>' + tx('Andere Suche oder Filter probieren.') + '</p></div>';
     }
     paintProgress();
+    localizeDom(document.body);
+    showStorageHint();
   }
 
   /* ============================================================
@@ -583,10 +869,12 @@
     $('#ocr').hidden = true;
     $('#favToggle').setAttribute('aria-pressed', 'false');
     $('#audioHint').classList.remove('warn');
-    $('#audioHint').textContent = 'Teile-Link einfügen – wird automatisch abspielbar gemacht.';
-    $('#btnSave').textContent = 'Speichern';
-    $('#addTitle').textContent = 'Sound hinzufügen';
-    $('#addSub').textContent = 'Foto, Preset-Nummer und Dropbox-Link.';
+    $('#audioHint').textContent = t('hint.audio');
+    $('#btnSave').textContent = t('btn.save');
+    $('#addTitle').textContent = t('add.title');
+    $('#addSub').textContent = t('add.sub');
+    fillCollectionSelects();
+    localizeDom($('#viewAdd'));
   }
 
   function handlePhoto(file) {
@@ -641,9 +929,10 @@
     const v = e.target.value.trim();
     const h = $('#audioHint');
     if (!v) { h.classList.remove('warn'); h.textContent = 'Teile-Link einfügen – wird automatisch abspielbar gemacht.'; return; }
-    if (isFolderLink(v)) { h.classList.add('warn'); h.textContent = 'Das ist ein Ordner-Link. Öffne die Datei in Dropbox und nutze „Link kopieren“.'; }
-    else if (/dropbox\.com/i.test(v)) { h.classList.remove('warn'); h.textContent = 'Dropbox erkannt – wird beim Abspielen auf Direkt-Link umgestellt.'; }
-    else { h.classList.remove('warn'); h.textContent = 'Direkter Audio-Link (mp3/m4a/wav).'; }
+    if (isFolderLink(v)) { h.classList.add('warn'); h.textContent = tx('Das ist ein Ordner-Link. Öffne die Datei in Dropbox und nutze „Link kopieren“.'); }
+    else if (isDrive(v)) { h.classList.remove('warn'); h.textContent = tx('Google Drive erkannt – wird beim Abspielen auf Direkt-Link umgestellt.'); }
+    else if (isDropbox(v)) { h.classList.remove('warn'); h.textContent = tx('Dropbox erkannt – wird beim Abspielen auf Direkt-Link umgestellt.'); }
+    else { h.classList.remove('warn'); h.textContent = tx('Direkter Audio-Link (mp3/m4a/wav).'); }
   });
   $('#btnReset').addEventListener('click', () => { resetForm(); toast('Felder geleert'); });
   $('#emptyAdd').addEventListener('click', () => setTab('add'));
@@ -681,7 +970,7 @@
       resetForm();
       setTab('library');
     } catch (err) {
-      toast('Speichern fehlgeschlagen: ' + (err && err.message ? err.message : 'unbekannt'));
+      toast(tx('Speichern fehlgeschlagen') + ': ' + (err && err.message ? err.message : '?'));
     }
   });
 
@@ -701,6 +990,7 @@
     wireDetail(id);
     paintPlayState();
     paintProgress();
+    localizeDom($('#sheetBody'));
   }
 
   function detailHTML(s) {
@@ -766,7 +1056,7 @@
         '<button class="btn btn-ghost" id="dDown">↓ Nach unten</button>' +
       '</div>' +
 
-      (hasAudio ? '<div class="detail-actions"><a class="detail-link" id="dOpen" href="' + esc(playableUrl(s.audio)) + '" target="_blank" rel="noopener">' + (/dropbox\.com/i.test(s.audio) ? 'In Dropbox öffnen' : 'Audio öffnen') + ' ↗</a></div>' : '') +
+      (hasAudio ? '<div class="detail-actions"><a class="detail-link" id="dOpen" href="' + esc(playableUrl(s.audio)) + '" target="_blank" rel="noopener">' + openLabel(s.audio) + ' ↗</a></div>' : '') +
 
       '<div class="detail-actions">' +
         '<button class="btn btn-danger" id="dDel">Sound löschen</button>' +
@@ -785,10 +1075,11 @@
     const hint = $('#dAudioHint');
     const paintHint = () => {
       const v = $('#dAudio').value.trim();
-      if (!v) { hint.classList.remove('warn'); hint.textContent = 'Leer lassen, wenn keine Aufnahme existiert.'; }
-      else if (isFolderLink(v)) { hint.classList.add('warn'); hint.textContent = 'Ordner-Link – nicht abspielbar. Bitte Datei-Link nutzen.'; }
-      else if (/dropbox\.com/i.test(v)) { hint.classList.remove('warn'); hint.textContent = 'Dropbox erkannt – Direkt-Link wird automatisch erzeugt.'; }
-      else { hint.classList.remove('warn'); hint.textContent = 'Direkter Audio-Link.'; }
+      if (!v) { hint.classList.remove('warn'); hint.textContent = tx('Leer lassen, wenn keine Aufnahme existiert.'); }
+      else if (isFolderLink(v)) { hint.classList.add('warn'); hint.textContent = tx('Ordner-Link – nicht abspielbar. Bitte Datei-Link nutzen.'); }
+      else if (isDrive(v)) { hint.classList.remove('warn'); hint.textContent = tx('Google Drive erkannt – wird beim Abspielen auf Direkt-Link umgestellt.'); }
+      else if (isDropbox(v)) { hint.classList.remove('warn'); hint.textContent = tx('Dropbox erkannt – wird beim Abspielen auf Direkt-Link umgestellt.'); }
+      else { hint.classList.remove('warn'); hint.textContent = tx('Direkter Audio-Link.'); }
     };
     paintHint();
 
@@ -878,7 +1169,7 @@
     $('#dDel').addEventListener('click', async () => {
       const cur = get();
       if (!cur) return;
-      if (!confirm('„' + (cur.name || 'Sound') + '“ wirklich löschen?')) return;
+      if (!confirm(tx('„{name}“ wirklich löschen?', { name: cur.name || tx('Sound') }))) return;
       await dbDel(id);
       state.sounds = state.sounds.filter((x) => x.id !== id);
       if (player.id === id) stopAll();
@@ -1229,16 +1520,17 @@
       const time = d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ' · ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
       return '<div class="col-row">' +
         '<div class="bk-meta"><strong>' + time + '</strong><small>' + b.count + ' Sounds · ' + Math.round(b.bytes / 1024) + ' KB' + (b.reason && b.reason !== 'auto' ? ' · ' + esc(b.reason) : '') + '</small></div>' +
-        '<button class="btn btn-ghost bk-restore" data-restore="' + b.id + '">Laden</button>' +
+        '<button class="btn btn-ghost bk-restore" data-restore="' + b.id + '">' + tx('Laden') + '</button>' +
         '</div>';
     }).join('');
+    localizeDom($('#bkSheet'));
   }
 
   async function restoreBackup(id) {
     const rec = (await dbAll(BK_STORE)).find((x) => x.id === id);
     if (!rec) return;
     const d = new Date(rec.at).toLocaleString('de-DE');
-    if (!confirm('Stand vom ' + d + ' wiederherstellen?\nDer jetzige Stand wird vorher gesichert.')) return;
+    if (!confirm(tx('Stand vom {d} wiederherstellen?\nDer jetzige Stand wird vorher gesichert.', { d: d }))) return;
     await snapshot('vor Wiederherstellung');
     let parsed;
     try { parsed = JSON.parse(rec.data); } catch (e) { toast('Sicherung unlesbar'); return; }
@@ -1350,15 +1642,16 @@
     const synths = Object.keys(synthSet).sort((a, b) => a.localeCompare(b, 'de'));
 
     const chip = (id, label, n) => '<button class="cchip' + (share.scope === id ? ' is-on' : '') + '" data-scope="' + esc(id) + '">' + esc(label) + (n ? ' · ' + n : '') + '</button>';
-    let html = chip('all', 'Alle Sounds', state.sounds.length);
+    let html = chip('all', tx('Alle Sounds'), state.sounds.length);
     cols.forEach((c) => {
       const n = state.sounds.filter((s) => s.collectionId === c.id).length;
       if (n) html += chip('c:' + c.id, c.name, n);
     });
     synths.forEach((sy) => html += chip('s:' + sy, sy, synthSet[sy]));
     box.innerHTML = html;
+    localizeDom($('#shareSheet'));
     const n = shareCandidates().length;
-    $('#shareCount').textContent = n ? n + ' Sound' + (n === 1 ? '' : 's') + ' ausgewählt' : 'keine Sounds in dieser Auswahl';
+    $('#shareCount').textContent = n ? tx('{n} Sounds ausgewählt', { n: n }) : tx('keine Sounds in dieser Auswahl');
     $('#shareMake').disabled = !n;
     $('#shareOut').hidden = true;
     share.url = '';
@@ -1388,9 +1681,9 @@
     box.classList.remove('warn');
     if (url.length > 12000) {
       box.classList.add('warn');
-      box.textContent = 'Der Link ist sehr lang (' + Math.round(url.length / 1024) + ' KB) — manche Messenger kürzen ihn. Tipp: Fotos ausschalten oder weniger Sounds wählen.';
+      box.textContent = tx('Der Link ist sehr lang ({k} KB) — manche Messenger kürzen ihn. Tipp: Fotos ausschalten oder weniger Sounds wählen.', { k: Math.round(url.length / 1024) });
     } else {
-      box.textContent = items.length + ' Sound' + (items.length === 1 ? '' : 's') + ' · ' + Math.round(url.length / 1024) + ' KB Link' + (share.photos ? ' · mit Fotos' : ' · ohne Fotos');
+      box.textContent = tx('{n} Sounds · {k} KB Link', { n: items.length, k: Math.round(url.length / 1024) }) + (share.photos ? tx(' · mit Fotos') : tx(' · ohne Fotos'));
     }
   }
 
@@ -1417,7 +1710,7 @@
       '<div class="guest-head">' +
         '<div class="guest-badge">Gast-Ansicht</div>' +
         '<h2 class="guest-title">' + esc(payload.scope || 'Geteilte Patches') + '</h2>' +
-        '<p class="guest-sub">' + items.length + ' Patch' + (items.length === 1 ? '' : 'es') + ' geteilt' + (when ? ' am ' + when : '') + '. Nichts wird gespeichert, bis du es übernimmst.</p>' +
+        '<p class="guest-sub">' + tx('{n} Patches geteilt', { n: items.length }) + (when ? ' · ' + when : '') + '. ' + tx('Nichts wird gespeichert, bis du es übernimmst.') + '</p>' +
       '</div>';
     html += '<div class="guest-list">';
     items.forEach((g, i) => {
@@ -1479,7 +1772,7 @@
     }
     closeSheet();
     render();
-    toast(n + ' Patch' + (n === 1 ? '' : 'es') + ' übernommen');
+    toast(tx('{n} Patch(es) übernommen', { n: n }));
   }
 
   $('#guestBody').addEventListener('change', (e) => {
@@ -1530,6 +1823,66 @@
     $(sel).hidden = false;
     $('#scrim').hidden = false;
     document.body.style.overflow = 'hidden';
+    localizeDom($(sel));
+  }
+
+  /* ---- Speicherhinweis (Safari vs. Home-Screen-App) ---- */
+  function showStorageHint() {
+    const el = $('#emptyHint');
+    if (!el) return;
+    if (state.sounds.length) { el.hidden = true; return; }
+    const standalone = window.navigator.standalone === true ||
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    if (!standalone) { el.hidden = true; return; }
+    el.hidden = false;
+    el.textContent = tx('Diese Home-Screen-App hat einen eigenen Speicher. Wenn du Patchbook vorher in Safari benutzt hast: dort ⋯ → Backup in Zwischenablage, hier → Aus Zwischenablage importieren.');
+  }
+
+  /* ---- Zwischenablage-Brücke (Safari ↔ Home-Screen-App) ---- */
+  function backupPayload() {
+    return {
+      app: 'patchbook', version: APP_VERSION, exportedAt: new Date().toISOString(),
+      sounds: state.sounds, collections: state.collections
+    };
+  }
+
+  async function copyBackupToClipboard() {
+    const json = JSON.stringify(backupPayload());
+    let ok = false;
+    try { await navigator.clipboard.writeText(json); ok = true; } catch (e) { ok = false; }
+    if (!ok) {
+      const ta = document.createElement('textarea');
+      ta.value = json;
+      ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove();
+    }
+    toast(ok ? 'Backup kopiert' : 'Kopieren nicht möglich');
+    if (ok) closeSheet();
+  }
+
+  async function importFromClipboard() {
+    let txt = '';
+    try { txt = await navigator.clipboard.readText(); } catch (e) { txt = ''; }
+    if (!txt || !txt.trim()) {
+      // Fallback: manuell einfügen lassen
+      const inp = prompt(tx('Zwischenablage ist leer') + ' — ' + tx('Text hier einfügen:'));
+      if (!inp) return;
+      txt = inp;
+    }
+    txt = txt.trim();
+    const m = txt.match(/[#&]g=([^&\s]+)/);
+    if (m) {
+      try {
+        const payload = await unpackShare(decodeURIComponent(m[1]));
+        if (payload && Array.isArray(payload.sounds)) { closeSheet(); openGuest(payload); return; }
+      } catch (e) { /* weiter unten als JSON probieren */ }
+    }
+    let parsed = null;
+    try { parsed = JSON.parse(txt); } catch (e) { parsed = null; }
+    if (parsed) { await applyBackupObject(parsed); return; }
+    toast('Kein gültiges Backup in der Zwischenablage');
   }
 
   /* ============================================================
@@ -1544,10 +1897,14 @@
     try {
       const est = await navigator.storage.estimate();
       const used = (est.usage || 0) / 1048576;
-      $('#storageInfo').textContent = state.sounds.length + ' Sounds · ' + used.toFixed(1) + ' MB belegt · lokal auf dem Gerät';
+      $('#storageInfo').textContent = tx('{n} Sounds · {m} MB belegt · lokal auf dem Gerät', { n: state.sounds.length, m: used.toFixed(1) });
     } catch (e) {
-      $('#storageInfo').textContent = state.sounds.length + ' Sounds · lokal auf dem Gerät';
+      $('#storageInfo').textContent = tx('{n} Sounds · lokal auf dem Gerät', { n: state.sounds.length });
     }
+    paintBackupInfo();
+    applyLang();
+    localizeDom($('#menuSheet'));
+    if (guest.payload === null && getLang() === 'en') localizeDom(document.body);
   });
   $('#menuClose').addEventListener('click', () => { closeSheet(); });
   $('#menuCollections').addEventListener('click', () => { $('#menuSheet').hidden = true; openCollections(false); });
@@ -1619,6 +1976,60 @@
   });
 
   $('#menuImport').addEventListener('click', () => $('#importInput').click());
+
+  async function applyBackupObject(parsed) {
+    const incoming = Array.isArray(parsed) ? parsed : (parsed && parsed.sounds);
+    if (!Array.isArray(incoming)) throw new Error('Format');
+    const cols = (parsed && parsed.collections) || [];
+    let added = 0, updated = 0;
+    const maxOrder = state.sounds.reduce((m, s) => Math.max(m, s.order || 0), 0);
+    let k = 0;
+    // Collections aus dem Backup ergänzen
+    for (const c of cols) {
+      if (!c || !c.name) continue;
+      const exists = state.collections.find((x) => (x.name || '').toLowerCase() === String(c.name).toLowerCase());
+      if (!exists) {
+        const rec = { id: c.id || uid(), name: c.name, order: c.order || (state.collections.length + 1), createdAt: c.createdAt || now() };
+        await dbPut(rec, C_STORE);
+        state.collections.push(rec);
+      }
+    }
+    for (const inc of incoming) {
+      if (!inc || typeof inc !== 'object') continue;
+      const rec = {
+        id: inc.id || uid(),
+        name: inc.name || 'Ohne Namen',
+        synth: inc.synth || '',
+        preset: inc.preset || '',
+        audio: inc.audio || '',
+        notes: inc.notes || '',
+        image: inc.image || null,
+        favorite: !!inc.favorite,
+        collectionId: inc.collectionId || '',
+        order: inc.order || (maxOrder + (++k)),
+        createdAt: inc.createdAt || now(),
+        updatedAt: inc.updatedAt || now(),
+        schema: 1
+      };
+      const existing = state.sounds.find((s) => s.id === rec.id);
+      if (existing) {
+        if ((rec.updatedAt || 0) > (existing.updatedAt || 0)) {
+          Object.assign(existing, rec);
+          await dbPut(existing);
+          updated++;
+        }
+      } else {
+        await dbPut(rec);
+        state.sounds.push(rec);
+        added++;
+      }
+    }
+    render();
+    toast(tx('Import: {a} neu, {u} aktualisiert', { a: added, u: updated }));
+    closeSheet();
+    return { added, updated };
+  }
+
   $('#importInput').addEventListener('change', (e) => {
     const f = e.target.files && e.target.files[0];
     e.target.value = '';
@@ -1626,50 +2037,18 @@
     const fr = new FileReader();
     fr.onload = async () => {
       try {
-        const parsed = JSON.parse(fr.result);
-        const incoming = Array.isArray(parsed) ? parsed : (parsed.sounds || []);
-        if (!Array.isArray(incoming)) throw new Error('Format');
-        let added = 0, updated = 0;
-        const maxOrder = state.sounds.reduce((m, s) => Math.max(m, s.order || 0), 0);
-        let k = 0;
-        for (const inc of incoming) {
-          if (!inc || typeof inc !== 'object') continue;
-          const rec = {
-            id: inc.id || uid(),
-            name: inc.name || 'Ohne Namen',
-            synth: inc.synth || '',
-            preset: inc.preset || '',
-            audio: inc.audio || '',
-            notes: inc.notes || '',
-            image: inc.image || null,
-            favorite: !!inc.favorite,
-            order: inc.order || (maxOrder + (++k)),
-            createdAt: inc.createdAt || now(),
-            updatedAt: inc.updatedAt || now(),
-            schema: 1
-          };
-          const existing = state.sounds.find((s) => s.id === rec.id);
-          if (existing) {
-            if ((rec.updatedAt || 0) > (existing.updatedAt || 0)) {
-              Object.assign(existing, rec);
-              await dbPut(existing);
-              updated++;
-            }
-          } else {
-            await dbPut(rec);
-            state.sounds.push(rec);
-            added++;
-          }
-        }
-        render();
-        toast('Import: ' + added + ' neu, ' + updated + ' aktualisiert');
-        closeSheet();
+        await applyBackupObject(JSON.parse(fr.result));
       } catch (err) {
         toast('Import fehlgeschlagen — Datei prüfen');
       }
     };
     fr.readAsText(f);
   });
+
+  /* Zwischenablage-Brücke + Sprache */
+  $('#menuExportClip').addEventListener('click', copyBackupToClipboard);
+  $('#menuClipIn').addEventListener('click', () => { $('#menuSheet').hidden = true; importFromClipboard(); });
+  $$('#langSwitch button').forEach((b) => b.addEventListener('click', () => setLang(b.getAttribute('data-lang'))));
 
   /* ============================================================
      12b. COLLECTIONS
@@ -1697,6 +2076,7 @@
         '<button class="col-del" data-delcol="' + c.id + '" aria-label="Collection löschen">✕</button>' +
         '</div>';
     }).join('');
+    localizeDom($('#colSheet'));
   }
 
   async function createCollection(name) {
@@ -1710,7 +2090,7 @@
     await dbPut(c, C_STORE);
     state.collections.push(c);
     render(); renderCollections();
-    toast('Collection „' + name + '“ angelegt');
+    toast(tx('Collection „{name}“ angelegt', { name: name }));
   }
 
   $('#colbar').addEventListener('click', (e) => {
@@ -1752,7 +2132,8 @@
     const c = state.collections.find((x) => x.id === id);
     if (!c) return;
     const n = state.sounds.filter((s) => s.collectionId === id).length;
-    if (!confirm('Collection „' + c.name + '“ löschen?' + (n ? '\n' + n + ' Sound(s) bleiben erhalten und rutschen in „Ohne Collection“.' : ''))) return;
+    const warn = n ? '\n' + tx('{n} Sound(s) bleiben erhalten und rutschen in „Ohne Collection“.', { n: n }) : '';
+    if (!confirm(tx('Collection „{name}“ löschen?', { name: c.name }) + warn)) return;
     // Sounds behalten wir, nur die Zuordnung fällt weg
     for (const s of state.sounds) {
       if (s.collectionId === id) { s.collectionId = ''; s.updatedAt = now(); await dbPut(s); }
@@ -1800,6 +2181,7 @@
   async function boot() {
     if (booted) return;
     booted = true;
+    applyLang();
     fillSynthList();
     $('#sort').value = state.sort;
     $('#audio').setAttribute('playsinline', '');
