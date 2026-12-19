@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.5.0';
+  const APP_VERSION = '1.5.1';
   const DB_NAME = 'patchbook';
   const DB_VER = 3;
   const STORE = 'sounds';
@@ -1912,7 +1912,7 @@
     const n = tutIdx + 1;
     $('#tutCounter').textContent = n + ' / ' + TUT_STEPS;
     const img = $('#tutImg');
-    img.src = 'tuto/step' + n + '.jpg';
+    img.src = 'tuto/step' + n + '.jpg?v=2';
     img.alt = t('tut.' + n + 't');
     $('#tutTitle').textContent = t('tut.' + n + 't');
     $('#tutText').textContent = t('tut.' + n + 'b');
