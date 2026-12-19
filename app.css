@@ -874,3 +874,86 @@ body::before{
   width:22px;height:22px;border-radius:6px;display:block;flex:0 0 auto;
   box-shadow:0 1px 0 rgba(255,255,255,.10), 0 3px 9px rgba(0,0,0,.45);
 }
+
+/* ============================================================
+   RESPONSIVE: dynamisch an jedes Gerät + keine harten Kanten
+   ============================================================ */
+:root{
+  --view-pad: clamp(14px, 4.3vw, 22px);
+  --tab-h: clamp(58px, 16.5vw, 70px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+html{background:#0b0b0d;height:100%}
+body{
+  min-height:100vh;min-height:100dvh;
+  font-size:clamp(14.5px, 3.9vw, 16px);
+}
+
+/* App füllt die Höhe flexibel → Inhalt verteilt sich je nach Gerät */
+#app{
+  display:flex;flex-direction:column;
+  min-height:100vh;min-height:100dvh;
+  padding-bottom:calc(var(--tab-h) + var(--safe-b) + 16px);
+}
+.view{
+  display:flex;flex-direction:column;flex:1 1 auto;
+  padding:0 var(--view-pad);
+}
+#viewLibrary .list{flex:0 0 auto}
+#viewLibrary .empty{
+  flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;
+  padding:clamp(24px, 9vh, 72px) 8px 12px;
+}
+#viewLibrary .wm{margin-top:auto}
+
+/* Kopfzeile: kein harter Absatz mehr */
+.topbar{
+  padding-inline:var(--view-pad);
+  border-bottom:0;
+  background:linear-gradient(180deg, rgba(22,22,28,.86), rgba(18,18,24,.55) 72%, transparent);
+}
+/* Tabbar: keine Kante, Hintergrund läuft bis in die Safe-Area */
+.tabbar{
+  border-top:0;
+  padding:8px var(--view-pad) calc(6px + var(--safe-b));
+  background:linear-gradient(180deg, rgba(40,40,52,0) 0%, rgba(30,30,40,.72) 26%, rgba(14,14,19,.96) 100%);
+  box-shadow:none;
+}
+.tabbar::before{
+  content:"";position:absolute;left:0;right:0;top:100%;height:120px;
+  background:rgba(12,12,16,.96);z-index:-1;pointer-events:none;
+}
+.tab{height:clamp(42px, 12vw, 50px)}
+.tab-add{height:clamp(42px, 12vw, 50px)}
+
+/* Bildkacheln & Karten skalieren mit der Gerätebreite */
+.thumb{
+  width:clamp(52px, 16vw, 68px);
+  height:clamp(52px, 16vw, 68px);
+}
+.card{padding:clamp(9px, 2.6vw, 13px);gap:clamp(9px, 2.8vw, 12px)}
+.card-title{font-size:clamp(14px, 3.9vw, 15.5px)}
+
+/* Formular & Sheets */
+.field input,.field textarea,.select{
+  font-size:max(16px, 1em);   /* verhindert iOS-Zoom beim Fokussieren */
+}
+.sheet{padding-left:var(--view-pad);padding-right:var(--view-pad)}
+.sheet-topbar{margin-left:calc(-1 * var(--view-pad));margin-right:calc(-1 * var(--view-pad));padding-left:var(--view-pad);padding-right:var(--view-pad)}
+
+/* Sehr kleine Geräte: kompakter */
+@media (max-width:360px){
+  .brand{font-size:12.5px;letter-spacing:.1em}
+  .tabbar{grid-template-columns:1fr 1.15fr}
+  .tab span{font-size:10.5px}
+}
+/* Flache Geräte (SE, Landscape): weniger vertikaler Luftraum */
+@media (max-height:700px){
+  #viewLibrary .empty{padding-top:16px}
+  .wm{margin-top:16px}
+}
+/* Große Geräte: etwas mehr Luft */
+@media (min-width:420px){
+  .card-title{font-size:16px}
+  .list{gap:12px}
+}
