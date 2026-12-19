@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.4.2';
+  const APP_VERSION = '1.4.3';
   const DB_NAME = 'patchbook';
   const DB_VER = 3;
   const STORE = 'sounds';
@@ -82,6 +82,13 @@
       'share.photos': 'Fotos mitsenden', 'share.photosSub': 'macht den Link deutlich größer',
       'share.make': 'Link erzeugen', 'share.copy': 'Kopieren', 'share.send': 'Teilen',
       'guest.title': 'Geteilt', 'ocr.reading': 'Bild wird gelesen …',
+      'empty.where': 'Wo sind meine gespeicherten Sounds?',
+      'help.title': 'Speicher',
+      'help.q': 'Wo sind meine gespeicherten Sounds?',
+      'help.p1': 'iOS gibt der Home-Screen-App und Safari getrennte Speicher. Beide haben also ihre eigene Bibliothek — nichts ist verloren, es liegt nur getrennt.',
+      'help.p2': 'Du holst deine Sounds so herüber: in der Ansicht, wo sie liegen, ⋯ → Backup in Zwischenablage. Danach hier: ⋯ → Aus Zwischenablage importieren.',
+      'help.copyOut': 'Backup kopieren', 'help.clipIn': 'Aus Zwischenablage holen',
+      'help.note': 'Tipp: Am einfachsten dauerhaft nur in einer der beiden Ansichten arbeiten.',
       'save': 'Speichern', 'saved': 'Gespeichert'
     },
     en: {
@@ -124,6 +131,13 @@
       'share.photos': 'Include photos', 'share.photosSub': 'makes the link much bigger',
       'share.make': 'Create link', 'share.copy': 'Copy', 'share.send': 'Share',
       'guest.title': 'Shared', 'ocr.reading': 'Reading image …',
+      'empty.where': 'Where are my saved sounds?',
+      'help.title': 'Storage',
+      'help.q': 'Where are my saved sounds?',
+      'help.p1': 'iOS gives the home-screen app and Safari separate storage. Both have their own library — nothing is lost, it is just stored apart.',
+      'help.p2': 'To bring your sounds over: in the view that has them, ⋯ → Backup to clipboard. Then here: ⋯ → Import from clipboard.',
+      'help.copyOut': 'Copy backup', 'help.clipIn': 'Import from clipboard',
+      'help.note': 'Tip: the simplest is to keep working in just one of the two views.',
       'save': 'Save', 'saved': 'Saved'
     }
   };
@@ -1182,6 +1196,7 @@
     $('#bkSheet').hidden = true;
     $('#shareSheet').hidden = true;
     $('#guestSheet').hidden = true;
+    $('#helpSheet').hidden = true;
     document.body.style.overflow = '';
     state.openId = null;
   }
@@ -1808,12 +1823,11 @@
   function showStorageHint() {
     const el = $('#emptyHint');
     if (!el) return;
-    if (state.sounds.length) { el.hidden = true; return; }
-    const standalone = window.navigator.standalone === true ||
-      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
-    if (!standalone) { el.hidden = true; return; }
-    el.hidden = false;
-    el.textContent = tx('Diese Home-Screen-App hat einen eigenen Speicher. Wenn du Patchbook vorher in Safari benutzt hast: dort ⋯ → Backup in Zwischenablage, hier → Aus Zwischenablage importieren.');
+    el.hidden = state.sounds.length > 0;
+  }
+
+  function openHelp() {
+    openSheetRaw('#helpSheet');
   }
 
   /* ---- Zwischenablage-Brücke (Safari ↔ Home-Screen-App) ---- */
@@ -2022,6 +2036,11 @@
     };
     fr.readAsText(f);
   });
+
+  /* Hilfe-Sheet */
+  $('#emptyHint').addEventListener('click', openHelp);
+  $('#helpCopyOut').addEventListener('click', copyBackupToClipboard);
+  $('#helpClipIn').addEventListener('click', () => { closeSheet(); importFromClipboard(); });
 
   /* Zwischenablage-Brücke + Sprache */
   $('#menuExportClip').addEventListener('click', copyBackupToClipboard);

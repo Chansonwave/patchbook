@@ -68,7 +68,7 @@
       <h2 data-i18n="empty.title">Noch keine Sounds</h2>
       <p data-i18n-html="empty.text">Tippe unten auf <strong>Sound hinzufügen</strong>, lade ein Foto deines Synths hoch und halte Preset-Nummer + Dropbox-Link fest.</p>
       <button class="btn btn-primary" id="emptyAdd" data-i18n="empty.cta">Ersten Sound anlegen</button>
-      <p class="empty-hint" id="emptyHint" hidden></p>
+      <button class="empty-link" id="emptyHint" hidden data-i18n="empty.where">Wo sind meine gespeicherten Sounds?</button>
     </div>
 
     <footer class="wm">
@@ -301,6 +301,23 @@
     <button class="sheet-done" data-close-sheet data-i18n="btn.close">Schließen</button>
   </div>
   <div id="guestBody"></div>
+</section>
+
+<!-- ================= HILFE: SPEICHER ================= -->
+<section class="sheet sheet-sm" id="helpSheet" hidden aria-modal="true" role="dialog">
+  <div class="sheet-grab"></div>
+  <div class="sheet-topbar">
+    <span class="sheet-title" data-i18n="help.title">Speicher</span>
+    <button class="sheet-done" data-close-sheet data-i18n="btn.done">Fertig</button>
+  </div>
+  <h2 class="help-q" data-i18n="help.q">Wo sind meine gespeicherten Sounds?</h2>
+  <p class="help-p" data-i18n="help.p1">iOS gibt der Home-Screen-App und Safari getrennte Speicher. Beide haben also ihre eigene Bibliothek — nichts ist verloren, es liegt nur getrennt.</p>
+  <p class="help-p" data-i18n="help.p2">Du holst deine Sounds so herüber: in der Ansicht, wo sie liegen, ⋯ → Backup in Zwischenablage. Danach hier: ⋯ → Aus Zwischenablage importieren.</p>
+  <div class="help-steps">
+    <button class="btn btn-ghost" id="helpCopyOut" data-i18n="help.copyOut">Backup kopieren</button>
+    <button class="btn btn-primary" id="helpClipIn" data-i18n="help.clipIn">Aus Zwischenablage holen</button>
+  </div>
+  <p class="help-note" data-i18n="help.note">Tipp: Am einfachsten dauerhaft nur in einer der beiden Ansichten arbeiten.</p>
 </section>
 
 <div class="toast" id="toast"></div>
