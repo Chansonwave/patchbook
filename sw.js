@@ -2,7 +2,7 @@
    Strategie: NETWORK FIRST für alles Eigene — damit Code-Updates sofort
    ankommen. Der Cache ist nur die Offline-Reserve, nie die Bremse.
    Nutzerdaten (IndexedDB) werden vom SW niemals angefasst. */
-const CACHE = 'patchbook-v1.5.3';
+const CACHE = 'patchbook-v1.6.0';
 const ASSETS = [
   './',
   './index.html',

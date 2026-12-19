@@ -7,13 +7,13 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.5.3';
+  const APP_VERSION = '1.6.0';
   const DB_NAME = 'patchbook';
   const DB_VER = 3;
   const STORE = 'sounds';
   const C_STORE = 'collections';
   const BK_STORE = 'backups';
-  const LS = { ocr: 'pb.ocr', sort: 'pb.sort' };
+  const LS = { sort: 'pb.sort' };
 
   /* ---------- kleine Helfer ---------- */
   const $ = (s, r) => (r || document).querySelector(s);
@@ -68,7 +68,6 @@
       'menu.clipOut': 'Backup in Zwischenablage', 'menu.clipOutSub': 'für den Wechsel zwischen Safari und Home-Screen-App',
       'menu.import': 'Backup importieren', 'menu.importSub': 'Zusammenführen mit bestehender Library',
       'menu.clipIn': 'Aus Zwischenablage importieren', 'menu.clipInSub': 'Backup oder geteilten Link einfügen',
-      'menu.ocr': 'Bild automatisch auslesen', 'menu.ocrSub': 'Preset-Nr. & Synth per Texterkennung',
       'menu.lang': 'Sprache', 'menu.langSub': 'Language of the app',
       'menu.storage': 'Speicher', 'menu.version': 'Version',
       'col.title': 'Collections', 'col.newPh': 'Neue Collection …', 'col.create': 'Anlegen',
@@ -81,7 +80,7 @@
       'share.title': 'Teilen', 'share.sub': 'Was soll in den Link? Preset-Namen, Nummern, Audio-Links und Collections sind immer dabei.',
       'share.photos': 'Fotos mitsenden', 'share.photosSub': 'macht den Link deutlich größer',
       'share.make': 'Link erzeugen', 'share.copy': 'Kopieren', 'share.send': 'Teilen',
-      'guest.title': 'Geteilt', 'ocr.reading': 'Bild wird gelesen …',
+      'guest.title': 'Geteilt', 
       'empty.where': 'Wo sind meine gespeicherten Sounds?',
       'help.title': 'Speicher',
       'help.q': 'Wo sind meine gespeicherten Sounds?',
@@ -129,7 +128,6 @@
       'menu.clipOut': 'Backup to clipboard', 'menu.clipOutSub': 'for moving between Safari and the home-screen app',
       'menu.import': 'Import backup', 'menu.importSub': 'merge into the existing library',
       'menu.clipIn': 'Import from clipboard', 'menu.clipInSub': 'paste a backup or a shared link',
-      'menu.ocr': 'Read image automatically', 'menu.ocrSub': 'preset no. & synth via text recognition',
       'menu.lang': 'Language', 'menu.langSub': 'Sprache der App',
       'menu.storage': 'Storage', 'menu.version': 'Version',
       'col.title': 'Collections', 'col.newPh': 'New collection …', 'col.create': 'Create',
@@ -142,7 +140,7 @@
       'share.title': 'Share', 'share.sub': 'What goes into the link? Preset names, numbers, audio links and collections are always included.',
       'share.photos': 'Include photos', 'share.photosSub': 'makes the link much bigger',
       'share.make': 'Create link', 'share.copy': 'Copy', 'share.send': 'Share',
-      'guest.title': 'Shared', 'ocr.reading': 'Reading image …',
+      'guest.title': 'Shared', 
       'empty.where': 'Where are my saved sounds?',
       'help.title': 'Storage',
       'help.q': 'Where are my saved sounds?',
@@ -516,157 +514,12 @@
     return out;
   }
 
-  /* ============================================================
-     5. OCR — Preset-Nr. & Synth aus dem Foto erraten (optional)
-     ============================================================ */
+  /* Bekannte Synth-Namen für das Eingabefeld (nur Vorschläge, keine Erkennung) */
   const SYNTHS = ['Prophet-6 Desktop', 'Prophet-6', 'Prophet-5', 'Prophet-10', 'Prophet-12', 'Take 5', 'Pro 3', 'Rev2', 'OB-6', 'OB-X8', 'OB-Xa',
     'Juno-60', 'Juno-106', 'Jupiter-8', 'Jupiter-6', 'SH-101', 'TB-303', 'JX-3P', 'Moog One', 'Minimoog', 'Matriarch',
     'Mother-32', 'Subsequent 37', 'Sub 37', 'Minilogue', 'Monologue', 'Prologue', 'Polysix', 'MS-20', 'Wavestate',
     'Nord Lead', 'Nord Stage', 'Nord Wave', 'PolyBrute', 'MicroFreak', 'MiniBrute', 'Hydrasynth', 'Iridium', 'Blofeld',
     'Deepmind 12', 'Neutron', 'Analog Four', 'Digitone', 'Virus TI', 'Super 6', 'Bass Station', 'Peak', 'Summit', 'Pulse 2'];
-  const BRANDS = ['sequential', 'dave smith', 'oberheim', 'moog', 'roland', 'korg', 'nord', 'clavia', 'arturia', 'novation',
-    'elektron', 'access', 'waldorf', 'behringer', 'udo', 'vermona', 'studio electronics', 'prophet', 'juno', 'jupiter'];
-
-  function loadScript(src) {
-    return new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = src; s.async = true;
-      s.onload = () => resolve();
-      s.onerror = () => reject(new Error('OCR-Bibliothek nicht ladbar'));
-      document.head.appendChild(s);
-    });
-  }
-
-  let tesseractReady = null;
-  function ensureTesseract() {
-    if (window.Tesseract) return Promise.resolve();
-    if (!tesseractReady) {
-      tesseractReady = loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
-    }
-    return tesseractReady;
-  }
-
-  function guessSynth(text) {
-    const low = ' ' + text.toLowerCase().replace(/[\u2010-\u2015]/g, '-') + ' ';
-    // exakte Modellnamen zuerst (längste zuerst)
-    const sorted = SYNTHS.slice().sort((a, b) => b.length - a.length);
-    for (const name of sorted) {
-      const n = name.toLowerCase();
-      if (low.includes(n)) return name;
-      const dense = n.replace(/[-\s]/g, '');
-      if (dense.length > 3 && low.replace(/[-\s]/g, '').includes(dense)) return name;
-    }
-    for (const b of BRANDS) {
-      if (low.includes(b)) return b.replace(/\b\w/g, (m) => m.toUpperCase());
-    }
-    return '';
-  }
-
-  function digitsOf(raw) {
-    return String(raw)
-      .replace(/[OoQ]/g, '0').replace(/[lI|!]/g, '1').replace(/[Ss]/g, '5')
-      .replace(/[Bb]/g, '8').replace(/[Zz]/g, '2').replace(/[Gg]/g, '6')
-      .replace(/[^0-9]/g, '');
-  }
-
-  /* Alle Wörter mit Boxen aus dem Tesseract-Ergebnis einsammeln */
-  function collectWords(data) {
-    const out = [], seen = new Set();
-    const push = (w) => {
-      if (!w || !w.text || !w.bbox) return;
-      const k = w.bbox.x0 + ':' + w.bbox.y0 + ':' + w.text;
-      if (seen.has(k)) return;
-      seen.add(k); out.push(w);
-    };
-    if (Array.isArray(data.words)) data.words.forEach(push);
-    if (Array.isArray(data.lines)) data.lines.forEach((l) => (l.words || []).forEach(push));
-    if (Array.isArray(data.blocks)) data.blocks.forEach((b) => (b.paragraphs || []).forEach((p) => (p.lines || []).forEach((l) => (l.words || []).forEach(push))));
-    return out;
-  }
-
-  /* Preset-Nummer: die GRÖSSTE eigenständige Zahl im Bild gewinnt.
-     Zahlen, die an einem Modellnamen kleben (PROPHET-6, JUNO-106),
-     zählen nicht — nur freistehende Zahlen oder Bank-Kürzel wie A047. */
-  function pickPreset(words, text) {
-    const NUM_ONLY = /^[#№]?[\d.,:;'’\-\s]+$/;
-    const BANK_PREFIX = /^[A-Ha-h]{1,2}[- ]?\d{2,4}$/;
-
-    const cands = [];
-    for (const w of words) {
-      const raw = String(w.text || '').trim();
-      if (!raw) continue;
-      const d = digitsOf(raw);
-      if (!d || d.length > 4) continue;
-      const h = Math.abs((w.bbox.y1 || 0) - (w.bbox.y0 || 0));
-      const wd = Math.abs((w.bbox.x1 || 0) - (w.bbox.x0 || 0));
-      const free = NUM_ONLY.test(raw) || BANK_PREFIX.test(raw);
-      if (!free) continue;
-      cands.push({ v: d, h: h, area: h * wd, conf: w.confidence || 0, len: d.length });
-    }
-
-    const bySize = (a, b) => (b.h - a.h) || (b.area - a.area) || (b.conf - a.conf);
-
-    if (cands.length) {
-      cands.sort(bySize);
-      const topH = cands[0].h;
-      // alles, was ähnlich groß ist wie die größte Zahl
-      const near = cands.filter((c) => c.h >= topH * 0.85);
-      const pick = near.find((c) => c.len === 3) || near.find((c) => c.len === 2) || near[0];
-      return pick.v;
-    }
-
-    // kein freistehender Treffer → Schlüsselwort im gesamten Text suchen
-    const t = String(text || '');
-    const kw = t.match(/(?:preset|patch|program|prog|sound|bank)\s*(?:no\.?|nr\.?|#)?\s*[:\-]?\s*([0-9OoQlI]{1,4})/i);
-    if (kw) return digitsOf(kw[1]);
-    const hash = t.match(/#\s*([0-9]{1,4})/);
-    if (hash) return hash[1];
-    return '';
-  }
-
-  let workerPromise = null;
-  function getWorker() {
-    if (!workerPromise) {
-      workerPromise = (async () => {
-        await ensureTesseract();
-        const w = await window.Tesseract.createWorker('eng');
-        return w;
-      })().catch((e) => { workerPromise = null; throw e; });
-    }
-    return workerPromise;
-  }
-
-  async function runOcr(dataURL, onStatus) {
-    onStatus('loading');
-    onStatus('reading');
-    try {
-      const w = await getWorker();
-      // Pass 1: „sparse text" findet auch große, einzeln stehende Ziffern
-      await w.setParameters({ tessedit_pageseg_mode: '11' });
-      let r = await w.recognize(dataURL);
-      let data = (r && r.data) || {};
-      let preset = pickPreset(collectWords(data), data.text || '');
-      let synth = guessSynth(data.text || '');
-
-      if (!preset) {
-        // Pass 2: zusammenhängender Textblock
-        await w.setParameters({ tessedit_pageseg_mode: '6' });
-        r = await w.recognize(dataURL);
-        const d2 = (r && r.data) || {};
-        const p2 = pickPreset(collectWords(d2), d2.text || '');
-        if (p2) { data = d2; preset = p2; }
-        if (!synth) synth = guessSynth(d2.text || '');
-      }
-      const text = data.text || '';
-      return { text: text, words: collectWords(data).length, synth: synth, preset: preset };
-    } catch (e) {
-      // Notfall: einfache API
-      const res = await window.Tesseract.recognize(dataURL, 'eng');
-      const d = (res && res.data) || {};
-      const text = d.text || '';
-      return { text: text, words: 0, synth: guessSynth(text), preset: pickPreset([], text) };
-    }
-  }
 
   /* ============================================================
      6. PLAYER (ein Audio-Element, viele Oberflächen)
@@ -904,7 +757,7 @@
     $('#photoEmpty').hidden = false;
     $('#photoBadge').hidden = true;
     $('#photoDrop').classList.remove('has-img');
-    $('#ocr').hidden = true;
+
     $('#favToggle').setAttribute('aria-pressed', 'false');
     $('#audioHint').classList.remove('warn');
     $('#audioHint').textContent = t('hint.audio');
@@ -925,33 +778,11 @@
       $('#photoEmpty').hidden = true;
       $('#photoBadge').hidden = false;
       $('#photoDrop').classList.add('has-img');
-      if (localStorage.getItem(LS.ocr) !== 'off') autoOcr(out.ocr);
+
     });
   }
 
-  async function autoOcr(dataUrl) {
-    const box = $('#ocr'), txt = $('#ocrText');
-    box.hidden = false;
-    box.classList.remove('done');
-    txt.textContent = 'Bild wird gelesen …';
-    try {
-      const r = await runOcr(dataUrl, (st) => {
-        if (st === 'loading') txt.textContent = 'Texterkennung lädt …';
-        if (st === 'reading') txt.textContent = 'Preset-Nr. & Synth erkennen …';
-      });
-      window.__lastOcr = r;
-      const filled = [];
-      if (r.preset && !$('#fPreset').value.trim()) { $('#fPreset').value = r.preset; filled.push('Nr. ' + r.preset); }
-      if (r.synth && !$('#fSynth').value.trim()) { $('#fSynth').value = r.synth; filled.push(r.synth); }
-      if (!$('#fName').value.trim() && (r.synth || r.preset)) {
-        $('#fName').value = [r.synth, r.preset ? '#' + r.preset : ''].filter(Boolean).join(' ');
-      }
-      box.classList.add('done');
-      txt.textContent = filled.length ? 'Erkannt: ' + filled.join(' · ') + ' — korrigierbar' : 'Nichts erkannt — bitte manuell eintragen';
-    } catch (e) {
-      box.hidden = true;
-    }
-  }
+
 
   $('#photoDrop').addEventListener('click', () => $('#photoInput').click());
   $('#photoInput').addEventListener('change', (e) => {
@@ -1460,11 +1291,14 @@
     cropLayout();
   });
   $('#cropApply').addEventListener('click', () => {
-    const r = cropRect();
+    let r = cropRect();
+    if (!r.sw || !r.sh || r.sw < 8 || r.sh < 8) { cropLayout(); r = cropRect(); }
     let out;
     try {
-      out = { store: cropRender(r, 1400, 0.82), ocr: cropRender(r, 2000, 0.9) };
+      out = { store: cropRender(r, 1400, 0.82) };
+      if (!out.store || out.store.length < 2000) { cropLayout(); r = cropRect(); out = { store: cropRender(r, 1400, 0.82) }; }
     } catch (e) { toast('Zuschneiden fehlgeschlagen'); return; }
+    if (!out.store || out.store.length < 2000) { toast('Zuschneiden fehlgeschlagen'); return; }
     const cb = crop.onDone;
     cropClose();
     crop.onDone = null;
@@ -1953,7 +1787,7 @@
     $('#menuSheet').hidden = false;
     $('#scrim').hidden = false;
     document.body.style.overflow = 'hidden';
-    $('#menuOcr').checked = localStorage.getItem(LS.ocr) !== 'off';
+
     $('#verInfo').textContent = 'Patchbook ' + APP_VERSION;
     try {
       const est = await navigator.storage.estimate();
@@ -1998,11 +1832,6 @@
       catch (e) { if (e && e.name === 'AbortError') return; }
     }
     copyShareLink();
-  });
-
-  $('#menuOcr').addEventListener('change', (e) => {
-    localStorage.setItem(LS.ocr, e.target.checked ? 'on' : 'off');
-    toast(e.target.checked ? 'Auto-Erkennung an' : 'Auto-Erkennung aus');
   });
 
   $('#menuExport').addEventListener('click', async () => {

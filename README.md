@@ -56,8 +56,8 @@ cd patchbook && python3 -m http.server 8765
 - **Schließen** — oben rechts der orange **Fertig**-Button (bleibt beim Scrollen
   sichtbar), alternativ nach unten wischen, auf den grauen Griff tippen oder
   neben das Sheet tippen.
-- **⋯ Menü** — Collections verwalten, Backup exportieren/importieren,
-  Auto-Texterkennung an/aus, Speicherbelegung.
+- **⋯ Menü** — Tutorial, Collections, Sicherungen, Backup exportieren/importieren,
+  Zwischenablage-Import, Sprache, Speicherbelegung.
 
 ## Dropbox-Links
 
