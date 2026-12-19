@@ -170,6 +170,12 @@
     <button class="menu-item" id="menuCollections">
       <span>Collections verwalten<small>anlegen, umbenennen, löschen</small></span>
     </button>
+    <button class="menu-item" id="menuShare">
+      <span>Patches teilen<small>Link erzeugen — für alle, eine Collection oder einen Synth</small></span>
+    </button>
+    <button class="menu-item" id="menuBackups">
+      <span>Automatische Sicherungen<small id="bkInfo">Letzte Sicherung …</small></span>
+    </button>
     <button class="menu-item" id="menuExport">
       <span>Backup exportieren<small>alle Sounds + Bilder als .json</small></span>
     </button>
@@ -228,6 +234,53 @@
     <button class="btn btn-ghost" id="cropReset">Zurücksetzen</button>
     <button class="btn btn-ghost" id="cropCancel">Abbrechen</button>
   </div>
+</section>
+
+<!-- ================= BACKUPS ================= -->
+<section class="sheet sheet-sm" id="bkSheet" hidden aria-modal="true" role="dialog">
+  <div class="sheet-grab"></div>
+  <div class="sheet-topbar">
+    <span class="sheet-title">Sicherungen</span>
+    <button class="sheet-done" data-close-sheet>Fertig</button>
+  </div>
+  <p class="share-sub">Patchbook sichert automatisch nach jeder Änderung (kurz verzögert) und prüft zusätzlich jede Minute. Die letzten 3 Stände bleiben erhalten.</p>
+  <div class="bk-list" id="bkList"></div>
+  <button class="btn btn-ghost" id="bkClear">Alle Sicherungen löschen</button>
+</section>
+
+<!-- ================= TEILEN ================= -->
+<section class="sheet sheet-sm" id="shareSheet" hidden aria-modal="true" role="dialog">
+  <div class="sheet-grab"></div>
+  <div class="sheet-topbar">
+    <span class="sheet-title">Teilen</span>
+    <button class="sheet-done" data-close-sheet>Fertig</button>
+  </div>
+  <p class="share-sub">Was soll in den Link? Preset-Namen, Nummern, Audio-Links und Collections sind immer dabei.</p>
+  <div class="chips share-scope" id="shareScope"></div>
+  <p class="share-count" id="shareCount">—</p>
+  <label class="menu-item menu-item-static share-photos">
+    <span>Fotos mitsenden<small>macht den Link deutlich größer</small></span>
+    <input type="checkbox" id="sharePhotos" class="switch-input">
+  </label>
+  <button class="btn btn-primary" id="shareMake">Link erzeugen</button>
+  <div id="shareOut" hidden>
+    <textarea id="shareUrl" readonly rows="3" spellcheck="false"></textarea>
+    <div class="crop-actions share-actions">
+      <button class="btn btn-ghost" id="shareCopy">Kopieren</button>
+      <button class="btn btn-primary" id="shareSend">Teilen</button>
+    </div>
+    <p class="hint" id="shareHint"></p>
+  </div>
+</section>
+
+<!-- ================= GAST-ANSICHT ================= -->
+<section class="sheet" id="guestSheet" hidden aria-modal="true" role="dialog">
+  <div class="sheet-grab"></div>
+  <div class="sheet-topbar">
+    <span class="sheet-title">Geteilt</span>
+    <button class="sheet-done" data-close-sheet>Schließen</button>
+  </div>
+  <div id="guestBody"></div>
 </section>
 
 <div class="toast" id="toast"></div>

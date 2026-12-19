@@ -7,11 +7,12 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.2.0';
+  const APP_VERSION = '1.3.0';
   const DB_NAME = 'patchbook';
-  const DB_VER = 2;
+  const DB_VER = 3;
   const STORE = 'sounds';
   const C_STORE = 'collections';
+  const BK_STORE = 'backups';
   const LS = { ocr: 'pb.ocr', sort: 'pb.sort' };
 
   /* ---------- kleine Helfer ---------- */
@@ -56,6 +57,10 @@
           const cs = db.createObjectStore(C_STORE, { keyPath: 'id' });
           cs.createIndex('order', 'order');
         }
+        if (!db.objectStoreNames.contains(BK_STORE)) {
+          const bs = db.createObjectStore(BK_STORE, { keyPath: 'id' });
+          bs.createIndex('at', 'at');
+        }
         if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
       };
       req.onsuccess = () => resolve(req.result);
@@ -78,7 +83,7 @@
     return new Promise((resolve, reject) => {
       const tx = db.transaction(store || STORE, 'readwrite');
       tx.objectStore(store || STORE).put(item);
-      tx.oncomplete = () => resolve(item);
+      tx.oncomplete = () => { if (isUserData(store)) markDirty(); resolve(item); };
       tx.onerror = () => reject(tx.error);
     });
   }
@@ -87,7 +92,7 @@
     return new Promise((resolve, reject) => {
       const tx = db.transaction(store || STORE, 'readwrite');
       tx.objectStore(store || STORE).delete(id);
-      tx.oncomplete = () => resolve();
+      tx.oncomplete = () => { if (isUserData(store)) markDirty(); resolve(); };
       tx.onerror = () => reject(tx.error);
     });
   }
@@ -360,6 +365,13 @@
   }
 
   function paintPlayState() {
+    $$('[data-gplay]').forEach((b) => {
+      const on = player.id === 'g_' + b.getAttribute('data-gplay') && !audio.paused;
+      b.innerHTML = on
+        ? '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>'
+        : playBtnSvg(false);
+      b.classList.toggle('is-playing', on);
+    });
     $$('[data-play]').forEach((b) => {
       const id = b.getAttribute('data-play');
       const on = player.id === id && !audio.paused;
@@ -898,6 +910,9 @@
     $('#menuSheet').hidden = true;
     $('#colSheet').hidden = true;
     $('#cropSheet').hidden = true;
+    $('#bkSheet').hidden = true;
+    $('#shareSheet').hidden = true;
+    $('#guestSheet').hidden = true;
     document.body.style.overflow = '';
     state.openId = null;
   }
@@ -1148,6 +1163,376 @@
   });
 
   /* ============================================================
+     11d. AUTOMATISCHE BACKUPS (rollierende Snapshots in der App)
+     ============================================================ */
+  const BK = { timer: null, lastSig: '', lastAt: 0, max: 3 };
+
+  function isUserData(store) { return !store || store === STORE || store === C_STORE; }
+
+  function dataSignature() {
+    const a = state.sounds.map((s) => s.id + ':' + s.updatedAt).sort().join(',');
+    const b = state.collections.map((c) => c.id + ':' + c.name).sort().join(',');
+    return a + '|' + b;
+  }
+
+  async function snapshot(reason) {
+    const sig = dataSignature();
+    if ((reason === 'auto' || !reason) && sig === BK.lastSig) return;
+    if (!state.sounds.length && !state.collections.length) return;
+    let payload;
+    try { payload = JSON.stringify({ sounds: state.sounds, collections: state.collections }); }
+    catch (e) { return; }
+    const rec = {
+      id: 'bk_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      at: now(), reason: reason || 'auto', count: state.sounds.length,
+      bytes: payload.length, data: payload
+    };
+    try {
+      await dbPut(rec, BK_STORE);
+      BK.lastSig = sig; BK.lastAt = rec.at;
+      localStorage.setItem('pb.lastBackup', String(rec.at));
+      await pruneBackups();
+      paintBackupInfo();
+    } catch (e) { /* Speicher voll — still bleiben, Daten sind ja schon gespeichert */ }
+  }
+
+  async function pruneBackups() {
+    const all = (await dbAll(BK_STORE)).sort((a, b) => b.at - a.at);
+    for (const old of all.slice(BK.max)) await dbDel(old.id, BK_STORE);
+  }
+
+  function markDirty() {
+    clearTimeout(BK.timer);
+    BK.timer = setTimeout(() => { snapshot('auto'); }, 4000);
+  }
+
+  function paintBackupInfo() {
+    const el = $('#bkInfo');
+    if (!el) return;
+    const t = parseInt(localStorage.getItem('pb.lastBackup') || '0', 10);
+    el.textContent = t
+      ? 'Letzte Sicherung ' + new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' · automatisch'
+      : 'Noch keine Sicherung';
+  }
+
+  async function openBackups() {
+    openSheetRaw('#bkSheet');
+    const box = $('#bkList');
+    box.innerHTML = '<div class="col-empty">Lade …</div>';
+    const list = (await dbAll(BK_STORE)).sort((a, b) => b.at - a.at);
+    if (!list.length) {
+      box.innerHTML = '<div class="col-empty">Noch keine Sicherung. Sobald du etwas speicherst, legt Patchbook automatisch Stände an.</div>';
+      return;
+    }
+    box.innerHTML = list.map((b) => {
+      const d = new Date(b.at);
+      const time = d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ' · ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+      return '<div class="col-row">' +
+        '<div class="bk-meta"><strong>' + time + '</strong><small>' + b.count + ' Sounds · ' + Math.round(b.bytes / 1024) + ' KB' + (b.reason && b.reason !== 'auto' ? ' · ' + esc(b.reason) : '') + '</small></div>' +
+        '<button class="btn btn-ghost bk-restore" data-restore="' + b.id + '">Laden</button>' +
+        '</div>';
+    }).join('');
+  }
+
+  async function restoreBackup(id) {
+    const rec = (await dbAll(BK_STORE)).find((x) => x.id === id);
+    if (!rec) return;
+    const d = new Date(rec.at).toLocaleString('de-DE');
+    if (!confirm('Stand vom ' + d + ' wiederherstellen?\nDer jetzige Stand wird vorher gesichert.')) return;
+    await snapshot('vor Wiederherstellung');
+    let parsed;
+    try { parsed = JSON.parse(rec.data); } catch (e) { toast('Sicherung unlesbar'); return; }
+    const db = await openDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction([STORE, C_STORE], 'readwrite');
+      tx.objectStore(STORE).clear();
+      tx.objectStore(C_STORE).clear();
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    for (const s of (parsed.sounds || [])) await dbPut(s);
+    for (const c of (parsed.collections || [])) await dbPut(c, C_STORE);
+    state.sounds = await dbAll();
+    state.collections = await dbAll(C_STORE);
+    closeSheet();
+    render();
+    toast('Stand wiederhergestellt');
+  }
+
+  $('#bkList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-restore]');
+    if (!b) return;
+    restoreBackup(b.getAttribute('data-restore'));
+  });
+  $('#bkClear').addEventListener('click', async () => {
+    if (!confirm('Alle Sicherungen löschen?')) return;
+    for (const b of await dbAll(BK_STORE)) await dbDel(b.id, BK_STORE);
+    openBackups();
+    toast('Sicherungen gelöscht');
+  });
+
+  /* ============================================================
+     11e. TEILEN PER LINK + GAST-ANSICHT
+     ============================================================ */
+  const share = { scope: 'all', photos: false, url: '' };
+  const guest = { payload: null, pick: new Set() };
+
+  function bytesToB64u(bytes) {
+    let bin = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + chunk, bytes.length)));
+    }
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function b64uToBytes(s) {
+    let t = s.replace(/-/g, '+').replace(/_/g, '/');
+    while (t.length % 4) t += '=';
+    const bin = atob(t);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function packShare(obj) {
+    const raw = new TextEncoder().encode(JSON.stringify(obj));
+    if (typeof CompressionStream === 'undefined') return 'p1.' + bytesToB64u(raw);
+    try {
+      const st = new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+      const buf = new Uint8Array(await new Response(st).arrayBuffer());
+      return 'd1.' + bytesToB64u(buf);
+    } catch (e) {
+      return 'p1.' + bytesToB64u(raw);
+    }
+  }
+
+  async function unpackShare(str) {
+    const method = str.charAt(0);
+    const payload = str.slice(str.indexOf('.') + 1);
+    const bytes = b64uToBytes(payload);
+    let json;
+    if (method === 'd' && typeof DecompressionStream !== 'undefined') {
+      const st = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      json = await new Response(st).text();
+    } else {
+      json = new TextDecoder().decode(bytes);
+    }
+    return JSON.parse(json);
+  }
+
+  function shareCandidates() {
+    const sc = share.scope;
+    if (sc === 'all') return state.sounds.slice();
+    if (sc.indexOf('c:') === 0) return state.sounds.filter((s) => s.collectionId === sc.slice(2));
+    if (sc.indexOf('s:') === 0) {
+      const name = sc.slice(2).toLowerCase();
+      return state.sounds.filter((s) => (s.synth || '').trim().toLowerCase() === name);
+    }
+    return [];
+  }
+
+  function scopeLabel() {
+    const sc = share.scope;
+    if (sc === 'all') return 'Alle Sounds';
+    if (sc.indexOf('c:') === 0) {
+      const c = state.collections.find((x) => x.id === sc.slice(2));
+      return c ? 'Collection „' + c.name + '“' : 'Collection';
+    }
+    if (sc.indexOf('s:') === 0) return sc.slice(2);
+    return 'Auswahl';
+  }
+
+  function renderShareScope() {
+    const box = $('#shareScope');
+    const cols = state.collections.slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+    const synthSet = {};
+    state.sounds.forEach((s) => { const k = (s.synth || '').trim(); if (k) synthSet[k] = (synthSet[k] || 0) + 1; });
+    const synths = Object.keys(synthSet).sort((a, b) => a.localeCompare(b, 'de'));
+
+    const chip = (id, label, n) => '<button class="cchip' + (share.scope === id ? ' is-on' : '') + '" data-scope="' + esc(id) + '">' + esc(label) + (n ? ' · ' + n : '') + '</button>';
+    let html = chip('all', 'Alle Sounds', state.sounds.length);
+    cols.forEach((c) => {
+      const n = state.sounds.filter((s) => s.collectionId === c.id).length;
+      if (n) html += chip('c:' + c.id, c.name, n);
+    });
+    synths.forEach((sy) => html += chip('s:' + sy, sy, synthSet[sy]));
+    box.innerHTML = html;
+    const n = shareCandidates().length;
+    $('#shareCount').textContent = n ? n + ' Sound' + (n === 1 ? '' : 's') + ' ausgewählt' : 'keine Sounds in dieser Auswahl';
+    $('#shareMake').disabled = !n;
+    $('#shareOut').hidden = true;
+    share.url = '';
+  }
+
+  async function makeShareLink() {
+    const items = shareCandidates();
+    if (!items.length) return;
+    const colName = (id) => (state.collections.find((c) => c.id === id) || {}).name || '';
+    const payload = {
+      v: 1, at: now(), from: 'Patchbook', scope: scopeLabel(),
+      sounds: items.map((s) => {
+        const o = {
+          n: s.name || '', s: s.synth || '', p: s.preset || '', a: s.audio || '',
+          t: s.notes || '', f: s.favorite ? 1 : 0, c: colName(s.collectionId)
+        };
+        if (share.photos && s.image) o.i = s.image;
+        return o;
+      })
+    };
+    const packed = await packShare(payload);
+    const url = location.origin + location.pathname + '#g=' + packed;
+    share.url = url;
+    $('#shareUrl').value = url;
+    $('#shareOut').hidden = false;
+    const box = $('#shareHint');
+    box.classList.remove('warn');
+    if (url.length > 12000) {
+      box.classList.add('warn');
+      box.textContent = 'Der Link ist sehr lang (' + Math.round(url.length / 1024) + ' KB) — manche Messenger kürzen ihn. Tipp: Fotos ausschalten oder weniger Sounds wählen.';
+    } else {
+      box.textContent = items.length + ' Sound' + (items.length === 1 ? '' : 's') + ' · ' + Math.round(url.length / 1024) + ' KB Link' + (share.photos ? ' · mit Fotos' : ' · ohne Fotos');
+    }
+  }
+
+  async function copyShareLink() {
+    if (!share.url) return;
+    try {
+      await navigator.clipboard.writeText(share.url);
+      toast('Link kopiert');
+    } catch (e) {
+      const t = $('#shareUrl');
+      t.select(); t.setSelectionRange(0, 99999);
+      try { document.execCommand('copy'); toast('Link kopiert'); } catch (e2) { toast('Kopieren nicht möglich — Text manuell markieren'); }
+    }
+  }
+
+  /* ---- Gast-Ansicht ---- */
+  function openGuest(payload) {
+    guest.payload = payload;
+    guest.pick = new Set((payload.sounds || []).map((_, i) => i));
+    const box = $('#guestBody');
+    const items = payload.sounds || [];
+    const when = payload.at ? new Date(payload.at).toLocaleDateString('de-DE') : '';
+    let html = '' +
+      '<div class="guest-head">' +
+        '<div class="guest-badge">Gast-Ansicht</div>' +
+        '<h2 class="guest-title">' + esc(payload.scope || 'Geteilte Patches') + '</h2>' +
+        '<p class="guest-sub">' + items.length + ' Patch' + (items.length === 1 ? '' : 'es') + ' geteilt' + (when ? ' am ' + when : '') + '. Nichts wird gespeichert, bis du es übernimmst.</p>' +
+      '</div>';
+    html += '<div class="guest-list">';
+    items.forEach((g, i) => {
+      const meta = [g.s, g.p ? '#' + g.p : '', g.c].filter(Boolean).join(' · ');
+      html += '<label class="guest-row">' +
+        '<input type="checkbox" class="guest-check" data-gi="' + i + '"' + (guest.pick.has(i) ? ' checked' : '') + '>' +
+        '<div class="guest-info"><strong>' + esc(g.n || 'Ohne Namen') + '</strong><small>' + esc(meta || '—') + '</small></div>' +
+        (g.a ? '<button type="button" class="guest-play" data-gplay="' + i + '" aria-label="Play">' + playBtnSvg(false) + '</button>' : '') +
+        '</label>';
+    });
+    html += '</div>';
+    html += '<div class="guest-actions">' +
+      '<button class="btn btn-primary" id="guestImport">Ausgewählte übernehmen</button>' +
+      '<button class="btn btn-ghost" data-close-sheet>Schließen</button>' +
+      '</div>' +
+      '<p class="guest-note">Geteilte Links enthalten Preset-Daten und Audio-Links. Fotos werden nur mitgeschickt, wenn sie beim Teilen aktiviert wurden. Wichtig: Der Import landet im Speicher der App, in der du den Link öffnest (Home-Screen-App und Safari haben getrennte Speicher — öffne den Link am besten in derselben Ansicht, in der du Patchbook nutzt).</p>';
+    box.innerHTML = html;
+    openSheetRaw('#guestSheet');
+  }
+
+  async function importGuestSelection() {
+    const items = guest.payload && guest.payload.sounds ? guest.payload.sounds : [];
+    const targets = items.filter((_, i) => guest.pick.has(i));
+    if (!targets.length) { toast('Nichts ausgewählt'); return; }
+    const maxOrder = state.sounds.reduce((m, s) => Math.max(m, s.order || 0), 0);
+    const colCache = {};
+    const findCol = (name) => {
+      if (!name) return '';
+      const key = name.trim().toLowerCase();
+      if (colCache[key] !== undefined) return colCache[key];
+      let c = state.collections.find((x) => (x.name || '').trim().toLowerCase() === key);
+      if (!c) {
+        c = { id: 'c_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name.trim(), order: state.collections.length + 1, createdAt: now() };
+        state.collections.push(c);
+        dbPut(c, C_STORE);
+      }
+      colCache[key] = c.id;
+      return c.id;
+    };
+    let n = 0;
+    for (const g of targets) {
+      const rec = {
+        id: uid(),
+        name: g.n || 'Ohne Namen',
+        synth: g.s || '',
+        preset: g.p || '',
+        audio: g.a || '',
+        notes: g.t || '',
+        image: g.i || null,
+        favorite: !!g.f,
+        collectionId: findCol(g.c),
+        order: maxOrder + (++n),
+        createdAt: now(),
+        updatedAt: now(),
+        schema: 1
+      };
+      await dbPut(rec);
+      state.sounds.push(rec);
+    }
+    closeSheet();
+    render();
+    toast(n + ' Patch' + (n === 1 ? '' : 'es') + ' übernommen');
+  }
+
+  $('#guestBody').addEventListener('change', (e) => {
+    const c = e.target.closest('[data-gi]');
+    if (!c) return;
+    const i = parseInt(c.getAttribute('data-gi'), 10);
+    if (c.checked) guest.pick.add(i); else guest.pick.delete(i);
+  });
+  $('#guestBody').addEventListener('click', (e) => {
+    const p = e.target.closest('[data-gplay]');
+    if (p) {
+      e.preventDefault();
+      const i = p.getAttribute('data-gplay');
+      const g = guest.payload.sounds[parseInt(i, 10)];
+      const url = playableUrl(g.a);
+      if (!url) { toast('Kein Audio-Link'); return; }
+      if (player.id === 'g_' + i) {
+        if (audio.paused) audio.play().catch(onAudioError); else audio.pause();
+        paintPlayState();
+        return;
+      }
+      stopAll();
+      player.id = 'g_' + i;
+      audio.src = url;
+      audio.play().catch(onAudioError);
+      paintPlayState();
+      return;
+    }
+    if (e.target.closest('#guestImport')) importGuestSelection();
+    else if (e.target.closest('[data-close-sheet]')) closeSheet();
+  });
+
+  async function checkIncomingShare() {
+    const h = location.hash || '';
+    const m = h.match(/[#&]g=([^&]+)/);
+    if (!m) return;
+    try {
+      const payload = await unpackShare(decodeURIComponent(m[1]));
+      if (payload && Array.isArray(payload.sounds)) openGuest(payload);
+      else toast('Geteilter Link enthält keine Patches');
+    } catch (e) {
+      toast('Geteilter Link ist unlesbar oder beschädigt');
+    }
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  }
+
+  function openSheetRaw(sel) {
+    $(sel).hidden = false;
+    $('#scrim').hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+
+  /* ============================================================
      12. MENÜ: Backup / Einstellungen
      ============================================================ */
   $('#btnMenu').addEventListener('click', async () => {
@@ -1166,6 +1551,36 @@
   });
   $('#menuClose').addEventListener('click', () => { closeSheet(); });
   $('#menuCollections').addEventListener('click', () => { $('#menuSheet').hidden = true; openCollections(false); });
+  $('#menuShare').addEventListener('click', () => {
+    $('#menuSheet').hidden = true;
+    share.scope = 'all'; share.photos = false;
+    const ph = $('#sharePhotos'); if (ph) ph.checked = false;
+    renderShareScope();
+    openSheetRaw('#shareSheet');
+  });
+  $('#menuBackups').addEventListener('click', () => { $('#menuSheet').hidden = true; openBackups(); });
+
+  /* Teilen-Sheet */
+  $('#shareScope').addEventListener('click', (e) => {
+    const c = e.target.closest('[data-scope]');
+    if (!c) return;
+    share.scope = c.getAttribute('data-scope');
+    renderShareScope();
+  });
+  $('#sharePhotos').addEventListener('change', (e) => {
+    share.photos = e.target.checked;
+    $('#shareOut').hidden = true;
+  });
+  $('#shareMake').addEventListener('click', makeShareLink);
+  $('#shareCopy').addEventListener('click', copyShareLink);
+  $('#shareSend').addEventListener('click', async () => {
+    if (!share.url) return;
+    if (navigator.share) {
+      try { await navigator.share({ title: 'Patchbook Patches', text: 'Patches für Patchbook', url: share.url }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    copyShareLink();
+  });
 
   $('#menuOcr').addEventListener('change', (e) => {
     localStorage.setItem(LS.ocr, e.target.checked ? 'on' : 'off');
@@ -1410,13 +1825,39 @@
     render();
     setTab('library');
 
+    // Automatische Sicherungen: sofort wenn nötig, danach jede Minute prüfen
+    paintBackupInfo();
+    const lastBk = parseInt(localStorage.getItem('pb.lastBackup') || '0', 10);
+    if (!lastBk || Date.now() - lastBk > 120000) snapshot('start');
+    setInterval(() => {
+      if (dataSignature() !== BK.lastSig) snapshot('auto');
+    }, 60000);
+
+    // Geteilter Link?
+    checkIncomingShare();
+    window.addEventListener('hashchange', () => { checkIncomingShare(); });
+
     // Schließen vereinfachen: Wisch nach unten, Griff antippen, „Fertig“
     ['#sheet', '#colSheet', '#menuSheet'].forEach((sel) => enableSwipeClose($(sel)));
     $$('.sheet-grab').forEach((g) => g.addEventListener('click', () => closeSheet()));
     $$('[data-close-sheet]').forEach((b) => b.addEventListener('click', () => { closeSheet(); render(); }));
 
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
+      const hadController = !!navigator.serviceWorker.controller;
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        // neue Version hat übernommen → einmal frisch laden
+        if (!hadController || reloaded) return;
+        reloaded = true;
+        location.reload();
+      });
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+        reg.update().catch(() => {});
+        setInterval(() => { reg.update().catch(() => {}); }, 30 * 60 * 1000);
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) reg.update().catch(() => {});
+        });
+      }).catch(() => {});
     }
   }
 

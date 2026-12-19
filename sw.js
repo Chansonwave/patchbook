@@ -1,7 +1,8 @@
-/* Patchbook Service Worker — cached nur die App-Hülle.
-   Nutzerdaten liegen ausschließlich in IndexedDB und werden vom SW
-   niemals angefasst. Bei Code-Updates einfach CACHE-Namen erhöhen. */
-const CACHE = 'patchbook-v1.2.0';
+/* Patchbook Service Worker
+   Strategie: NETWORK FIRST für alles Eigene — damit Code-Updates sofort
+   ankommen. Der Cache ist nur die Offline-Reserve, nie die Bremse.
+   Nutzerdaten (IndexedDB) werden vom SW niemals angefasst. */
+const CACHE = 'patchbook-v1.3.0';
 const ASSETS = [
   './',
   './index.html',
@@ -14,15 +15,21 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE).then((c) => c.addAll(ASSETS)).catch(() => {}).then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
+});
+
+self.addEventListener('message', (e) => {
+  if (e.data === 'skip-waiting') self.skipWaiting();
 });
 
 self.addEventListener('fetch', (e) => {
@@ -32,23 +39,23 @@ self.addEventListener('fetch', (e) => {
   // Nur eigene Dateien behandeln — Dropbox/CDN immer direkt ans Netz
   if (url.origin !== location.origin) return;
 
-  // Netzwerk zuerst für HTML (damit Updates ankommen), Cache als Fallback
-  if (req.mode === 'navigate' || req.destination === 'document') {
-    e.respondWith(
-      fetch(req).then((res) => {
-        const copy = res.clone();
+  e.respondWith((async () => {
+    try {
+      const fresh = await fetch(req, { cache: 'no-store' });
+      if (fresh && fresh.ok) {
+        const copy = fresh.clone();
         caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-        return res;
-      }).catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
-    );
-    return;
-  }
-
-  e.respondWith(
-    caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-      const copy = res.clone();
-      caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-      return res;
-    }).catch(() => hit))
-  );
+      }
+      return fresh;
+    } catch (err) {
+      const cache = await caches.open(CACHE);
+      const hit = await cache.match(req, { ignoreSearch: true });
+      if (hit) return hit;
+      if (req.mode === 'navigate') {
+        const idx = await cache.match('./index.html', { ignoreSearch: true });
+        if (idx) return idx;
+      }
+      throw err;
+    }
+  })());
 });

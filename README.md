@@ -67,6 +67,42 @@ Es muss ein **Datei-Link** sein (Rechtsklick/Teilensymbol auf der Datei →
 (`dl.dropboxusercontent.com/…?dl=1`) um. Klappt die Wiedergabe trotzdem nicht,
 zeigt die Karte „in Dropbox öffnen“ als Ausweg.
 
+## Teilen per Link
+
+1. **⋯ → Patches teilen**
+2. Auswahl: **Alle Sounds**, eine **Collection** oder ein bestimmter **Synthesizer**
+3. Optional **Fotos mitsenden** (macht den Link groß — nur bei wenigen Sounds sinnvoll)
+4. **Link erzeugen** → kopieren oder direkt über das iOS-Teilen-Menü verschicken
+
+Der Link steckt komplett in der Adresse (`#g=…`, deflate-komprimiert) — es gibt
+keinen Server, niemand kann mitlesen, und der Link verfällt nicht. Preset-Namen,
+Nummern, Audio-Links, Notizen und Collection-Zuordnung sind immer enthalten.
+
+**Empfänger:** Link öffnen → **Gast-Ansicht** erscheint mit allen Patches
+(anhörbar, nichts wird ungefragt gespeichert) → auswählen → „Übernehmen".
+Collections mit gleichem Namen werden zusammengeführt, sonst neu angelegt.
+
+Wichtig: Home-Screen-App und Safari haben auf iOS getrennte Speicher. Der
+Empfänger sollte den Link in derselben Ansicht öffnen, in der er Patchbook
+nutzt — sonst landet der Import im jeweils anderen Speicher.
+
+## Automatische Sicherungen
+
+- Nach **jeder Änderung** legt Patchbook nach ~4 Sekunden einen Stand an,
+  zusätzlich prüft es **jede Minute**, ob sich etwas geändert hat.
+- Die letzten **3 Stände** bleiben in der App (⋯ → Automatische Sicherungen),
+  jederzeit mit „Laden" wiederherstellbar. Vor dem Wiederherstellen wird der
+  aktuelle Stand erneut gesichert, ein Fehlgriff ist also umkehrbar.
+- Zusätzlich weiterhin: **⋯ → Backup exportieren** als .json-Datei (für Geräte-
+  wechsel oder ein zweites iPhone).
+
+## Updates
+
+Der Service Worker arbeitet **network-first**: HTML, CSS und JS kommen bei jedem
+Start frisch aus dem Netz, der Cache ist nur die Offline-Reserve. Nach einem
+Deploy ist die neue Version beim nächsten Öffnen aktiv — ohne Zutun, ohne
+Cache-Löschen. Die installierte Version steht unter ⋯ → Version.
+
 ## Daten & Updates
 
 - Alle Einträge liegen in IndexedDB (`patchbook` → Store `sounds`, Collections in
