@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.4.0';
+  const APP_VERSION = '1.4.2';
   const DB_NAME = 'patchbook';
   const DB_VER = 3;
   const STORE = 'sounds';
@@ -1041,7 +1041,7 @@
         : '<div class="bigplayer"><div class="bp-label">Aufnahme</div><div class="bp-name" style="color:var(--muted)">Kein Audio-Link hinterlegt</div></div>') +
 
       '<div class="field" style="margin-bottom:14px">' +
-        '<span class="lbl">Dropbox-Link</span>' +
+        '<span class="lbl">Audio-Link</span>' +
         '<input id="dAudio" type="url" inputmode="url" spellcheck="false" placeholder="https://www.dropbox.com/scl/fi/…" value="' + esc(s.audio) + '">' +
         '<span class="hint" id="dAudioHint"></span>' +
       '</div>' +
@@ -1049,11 +1049,6 @@
       '<div class="field" style="margin-bottom:16px">' +
         '<span class="lbl">Notiz</span>' +
         '<textarea id="dNotes" rows="3" maxlength="500" placeholder="Bank, Effekt, Einsatz …">' + esc(s.notes) + '</textarea>' +
-      '</div>' +
-
-      '<div class="mini-actions">' +
-        '<button class="btn btn-ghost" id="dUp">↑ Nach oben</button>' +
-        '<button class="btn btn-ghost" id="dDown">↓ Nach unten</button>' +
       '</div>' +
 
       (hasAudio ? '<div class="detail-actions"><a class="detail-link" id="dOpen" href="' + esc(playableUrl(s.audio)) + '" target="_blank" rel="noopener">' + openLabel(s.audio) + ' ↗</a></div>' : '') +
@@ -1176,23 +1171,6 @@
       closeSheet(); render(); toast('Gelöscht');
     });
 
-    const move = async (dir) => {
-      const list = state.sounds.slice().sort((a, b) => (a.order || 0) - (b.order || 0));
-      const i = list.findIndex((x) => x.id === id);
-      const j = i + dir;
-      if (i < 0 || j < 0 || j >= list.length) { toast('Ende erreicht'); return; }
-      // order-Werte neu vergeben, damit sauber getauscht wird
-      list.forEach((x, k) => { x.order = k + 1; });
-      const t = list[i].order; list[i].order = list[j].order; list[j].order = t;
-      await dbPut(list[i]); await dbPut(list[j]);
-      state.sort = 'manual';
-      localStorage.setItem(LS.sort, 'manual');
-      $('#sort').value = 'manual';
-      render();
-      toast(dir < 0 ? 'Nach oben verschoben' : 'Nach unten verschoben');
-    };
-    $('#dUp').addEventListener('click', () => move(-1));
-    $('#dDown').addEventListener('click', () => move(1));
   }
 
   function closeSheet() {
